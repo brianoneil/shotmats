@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ShotMats — Screenshots, properly framed.</title>
+    <meta
+      name="description"
+      content="ShotMats wraps screenshots in procedural frames for iPhone, iPad, Mac, Apple Watch, and all five iPhone Duo postures. 100% on-device, Shortcuts-ready, iOS 17 or later."
+    />
+    <link rel="canonical" href="https://shotmats.com/" />
+    <meta property="og:url" content="https://shotmats.com/" />
+    <meta property="og:title" content="ShotMats — Screenshots, properly framed." />
+    <meta
+      property="og:description"
+      content="Frames the Duo. Runs on it too. Procedural device frames for iPhone, iPad, Mac, Apple Watch, and the foldable iPhone Duo."
+    />
+    <meta property="og:image" content="/assets/og-image.jpg" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#fffdfb" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Nunito:wght@800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="container nav-inner">
+        <a class="brand" href="/">
+          <img class="brand-icon" src="/assets/icon.webp" alt="ShotMats app icon" width="40" height="40" />
+          <span class="brand-name">ShotMats</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#foldables">Foldables</a>
+          <a href="/shortcuts.html">Shortcuts</a>
+          <a href="/press.html">Press kit</a>
+          <button type="button" class="nav-cta" data-open-download>Get the app</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <h1 class="hero-title">Screenshots, <span class="accent">properly framed.</span></h1>
+            <p class="hero-lead">
+              ShotMats puts your screenshot in the right iPhone, iPad, Mac or Apple Watch, and it is
+              ready for the foldable iPhone Duo: it frames Duo screenshots and runs on the Duo itself.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn-primary" data-open-download>
+                Download on the App Store
+              </button>
+              <span class="hero-meta">iOS 17 or later</span>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <img
+              class="mat-image"
+              src="/assets/duo-pair.webp"
+              alt="iPhone Duo cover display and unfolded screenshot framed together in ShotMats"
+              width="532"
+              height="288"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="foldables" id="foldables">
+        <div class="container foldables-inner">
+          <div class="foldables-hero">
+            <div class="foldables-copy">
+              <div class="eyebrow eyebrow-light">iPhone Duo</div>
+              <h2 class="foldables-title">Frames the Duo. Runs on it too.</h2>
+              <p class="foldables-text">
+                Duo screenshots match Closed, Open, Book, Tabletop or Tent — with the crease and
+                perspective drawn in code. And on a Duo the editor splits at the hinge: canvas on
+                one page, controls on the other.
+              </p>
+              <div class="pill-row" aria-label="iPhone Duo editor layouts">
+                <span class="pill">Stacked</span>
+                <span class="pill">Book</span>
+                <span class="pill">Studio</span>
+                <span class="pill">Flex</span>
+              </div>
+            </div>
+            <div class="duo-devices">
+              <div class="duo-frame duo-frame-open">
+                <img
+                  src="/assets/open-duo-frame.webp"
+                  alt="ShotMats running unfolded on iPhone Duo in Studio layout"
+                  width="500"
+                  height="352"
+                />
+              </div>
+              <div class="duo-frame duo-frame-closed">
+                <img
+                  src="/assets/closed-duo-frame.webp"
+                  alt="ShotMats running on the iPhone Duo cover display"
+                  width="200"
+                  height="291"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="postures">
+            <div class="postures-header">
+              <div class="postures-heading-group">
+                <div class="eyebrow eyebrow-light">Five frame postures</div>
+                <h3 class="postures-title">Every way you hold a Duo.</h3>
+              </div>
+              <p class="postures-subtitle">
+                Rendered procedurally with exact perspective — switch in one tap from the Frame
+                inspector.
+              </p>
+            </div>
+
+            <div class="postures-grid">
+              <article class="posture-card posture-closed">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-closed.webp"
+                    alt="iPhone Duo Closed cover display frame"
+                    width="156"
+                    height="217"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">Closed</span>
+                  <span class="posture-caption">Cover display</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-open">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-open.webp"
+                    alt="iPhone Duo Open unfolded flat frame with subtle crease"
+                    width="262"
+                    height="193"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">Open</span>
+                  <span class="posture-caption">Unfolded flat, with crease</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-book">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-book.webp"
+                    alt="iPhone Duo Book half-open vertical fold frame"
+                    width="246"
+                    height="211"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">Book</span>
+                  <span class="posture-caption">Half-open, vertical fold</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-tabletop">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-tabletop.webp"
+                    alt="iPhone Duo Tabletop half-open portrait frame"
+                    width="244"
+                    height="212"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">Tabletop</span>
+                  <span class="posture-caption">Half-open, portrait</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-tent">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-tent.webp"
+                    alt="iPhone Duo stylized Tent pose frame"
+                    width="264"
+                    height="188"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">Tent*</span>
+                  <span class="posture-caption">Left or right facing</span>
+                </div>
+              </article>
+            </div>
+
+            <p class="postures-note">
+              *The real iPhone Duo folds inward — Tent is a stylized pose for marketing shots,
+              without mirroring the screen.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="how">
+        <div class="container how-inner">
+          <div class="how-copy">
+            <div class="eyebrow">How it works</div>
+            <h2 class="section-title">Drop it in. Get it back framed.</h2>
+            <p class="section-body">
+              Add from Photos, Files, the clipboard, or tap Frame Latest Screenshot. ShotMats reads
+              the pixel size and picks the matching device for you.
+            </p>
+          </div>
+          <div class="how-demo">
+            <figure class="demo-figure">
+              <img
+                class="demo-raw"
+                src="/assets/raw-duo-unfolded.webp"
+                alt="Raw unfolded iPhone Duo screenshot before framing"
+                width="250"
+                height="176"
+                loading="lazy"
+              />
+              <figcaption class="mono-caption">In · 2853 × 2007</figcaption>
+            </figure>
+            <svg
+              class="demo-arrow"
+              width="72"
+              height="24"
+              viewBox="0 0 72 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M2 12h64M56 3l10 9-10 9"
+                stroke="#F2542D"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <figure class="demo-figure">
+              <img
+                class="mat-image demo-framed"
+                src="/assets/duo-pair.webp"
+                alt="Framed iPhone Duo cover and unfolded output from ShotMats"
+                width="400"
+                height="217"
+                loading="lazy"
+              />
+              <figcaption class="mono-caption">Out · iPhone Duo, cover and unfolded</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="features" id="features">
+        <div class="container features-inner">
+          <article class="feature-col">
+            <h2 class="feature-title">It knows your device.</h2>
+            <p class="feature-text">
+              Exact resolution matches come first, then aspect-ratio matches. iPhone SE to 17 Pro
+              Max, iPhone Air, both iPhone Duo displays, iPad, MacBook and Apple Watch.
+            </p>
+            <div class="phone-frame">
+              <img
+                src="/assets/iphone-duo-frame.webp"
+                alt="ShotMats Frame tab showing exact resolution matching for iPhone Duo"
+                width="300"
+                height="560"
+                loading="lazy"
+              />
+            </div>
+          </article>
+
+          <article class="feature-col">
+            <h2 class="feature-title">Pick the backdrop.</h2>
+            <p class="feature-text">
+              Transparent, a colour, a linear or radial gradient, a photo, or a blurred copy of the
+              screenshot. Add a shadow and set its colour, size and direction.
+            </p>
+            <div class="phone-frame">
+              <img
+                src="/assets/iphone-background.webp"
+                alt="ShotMats Background tab showing gradient presets and color controls"
+                width="300"
+                height="560"
+                loading="lazy"
+              />
+            </div>
+          </article>
+
+          <article class="feature-col">
+            <h2 class="feature-title">Export at store size.</h2>
+            <p class="feature-text">
+              App Store canvas presets, 1× to 3×, up to 12,000 px on a side. Share, Save to Photos,
+              Copy and Save to Files are one tap away.
+            </p>
+            <div class="phone-frame">
+              <img
+                src="/assets/iphone-export.webp"
+                alt="ShotMats Export tab showing resolution scale and output actions"
+                width="300"
+                height="560"
+                loading="lazy"
+              />
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="lineup">
+        <div class="container lineup-inner">
+          <div class="lineup-header">
+            <h2 class="lineup-title">
+              Phone, foldable, laptop. <span class="accent">One canvas.</span>
+            </h2>
+            <p class="lineup-text">
+              Mix devices in a single image. ShotMats matches their heights, spaces them evenly and
+              exports the lot as one picture, or one each.
+            </p>
+          </div>
+          <img
+            class="mat-image lineup-img"
+            src="/assets/family.webp"
+            alt="iPhone 17 Pro, iPhone Duo unfolded, and MacBook Pro 14 framed together on one canvas"
+            width="1168"
+            height="442"
+            loading="lazy"
+          />
+          <div class="mono-caption">
+            iPhone 17 Pro · iPhone Duo, unfolded · MacBook Pro 14″ — all matched automatically
+          </div>
+        </div>
+      </section>
+
+      <section class="details">
+        <div class="container details-inner">
+          <div class="details-intro">
+            <h2 class="details-title">The small print, which is the good part.</h2>
+            <p class="section-body">
+              Everything happens on your device. No account, no upload.
+            </p>
+          </div>
+          <div class="details-list">
+            <div class="details-row">
+              <h3>Frames drawn in code</h3>
+              <p>
+                Bezels stay sharp at any export size, and each device comes in several finishes.
+              </p>
+            </div>
+            <div class="details-row">
+              <h3>Shortcuts action</h3>
+              <p>
+                Frame Screenshot(s) runs from Shortcuts, so framing can be one step in your own
+                automation.
+              </p>
+            </div>
+            <div class="details-row">
+              <h3>Several at once</h3>
+              <p>
+                One combined image or separate images, with spacing, height matching and alignment.
+                Drag to reorder.
+              </p>
+            </div>
+            <div class="details-row">
+              <h3>Full screen preview</h3>
+              <p>Edge to edge, pinch or double-tap to zoom, swipe between images.</p>
+            </div>
+            <div class="details-row">
+              <h3>Landscape too</h3>
+              <p>
+                Sideways screenshots get a sideways device. Browser window and no-frame styles are
+                there as well.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="closing">
+      <div class="container closing-inner">
+        <div class="closing-cta-row">
+          <h2 class="closing-title">Frame it. <span class="accent">Share it.</span></h2>
+          <div class="closing-right">
+            <img
+              class="closing-icon"
+              src="/assets/icon.webp"
+              alt="ShotMats icon"
+              width="120"
+              height="120"
+              loading="lazy"
+            />
+            <button type="button" class="btn-primary" data-open-download>
+              Download on the App Store
+            </button>
+          </div>
+        </div>
+        <div class="footer">
+          <div>© 2027 Brainivy Labs</div>
+          <div class="footer-links">
+            <a href="/privacy.html">Privacy</a>
+            <a href="/support.html">Support</a>
+            <a href="/press.html">Press kit</a>
+            <a href="mailto:hello@shotmats.com">hello@shotmats.com</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <dialog class="modal" id="download-dialog" aria-labelledby="download-dialog-title">
+      <img class="modal-icon" src="/assets/icon.webp" alt="" width="64" height="64" />
+      <h2 id="download-dialog-title">Coming to the App Store</h2>
+      <p>
+        ShotMats for iPhone and iPad (iOS 17+) is wrapping up App Store review. Reach out if you
+        would like early TestFlight access or press materials.
+      </p>
+      <div class="modal-actions">
+        <a class="btn-secondary" href="mailto:hello@shotmats.com?subject=ShotMats%20TestFlight">
+          Email hello@shotmats.com
+        </a>
+        <button type="button" class="btn-secondary" data-close-download>Close</button>
+      </div>
+    </dialog>
+
+    <script>
+      const dialog = document.getElementById("download-dialog");
+      document.querySelectorAll("[data-open-download]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (dialog && typeof dialog.showModal === "function") dialog.showModal();
+        });
+      });
+      document.querySelectorAll("[data-close-download]").forEach((btn) => {
+        btn.addEventListener("click", () => dialog.close());
+      });
+      dialog?.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    </script>
+  </body>
+</html>

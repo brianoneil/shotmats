@@ -1,0 +1,17 @@
+# Build products and caches
+build/
+DerivedData/
+*.xcresult
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+
+# Generated marketing captures (large binaries; regenerate from the app)
+marketing/
+
+# macOS
+.DS_Store
+
+# Signed QA builds
+build-signed/
