@@ -13,5 +13,13 @@ marketing/
 # macOS
 .DS_Store
 
+# Dependencies and local tooling
+node_modules/
+.claude/
+
+# Local environment and packaged source archives
+.env.local
+*.tar.gz
+
 # Signed QA builds
 build-signed/
