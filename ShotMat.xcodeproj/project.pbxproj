@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		ABD00000000000000000000B /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = ABC00000000000000000000B /* PostHog */; };
+		ABD00000000000000000000A /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = ABC00000000000000000000A /* PostHog */; };
 		F1C000000000000000000000 /* RenderSelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D000000000000000000000 /* RenderSelfTest.swift */; };
 		F1C000000000000000000001 /* FrameScreenshotsIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D000000000000000000001 /* FrameScreenshotsIntent.swift */; };
 		F1C000000000000000000002 /* DeviceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D000000000000000000002 /* DeviceCatalog.swift */; };
@@ -97,6 +99,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				ABD00000000000000000000A /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -104,6 +107,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				ABD00000000000000000000B /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -147,6 +151,7 @@
 			);
 			name = ShotMat;
 			packageProductDependencies = (
+				ABC00000000000000000000A /* PostHog */,
 			);
 			productName = ShotMat;
 			productReference = F1A000000000000000000004 /* ShotMat.app */;
@@ -168,6 +173,7 @@
 			);
 			name = "ShotMat-macOS";
 			packageProductDependencies = (
+				ABC00000000000000000000B /* PostHog */,
 			);
 			productName = ShotMat;
 			productReference = F1B000000000000000000001 /* ShotMat.app */;
@@ -200,6 +206,9 @@
 				Base,
 			);
 			mainGroup = F1A000000000000000000001;
+			packageReferences = (
+				ABE000000000000000000000 /* posthog-ios */,
+			);
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F1A000000000000000000002 /* Products */;
@@ -280,6 +289,19 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		ABE000000000000000000000 /* posthog-ios */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios.git";
+			requirement = {kind = upToNextMajorVersion; minimumVersion = 4.8.0; };
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		ABC00000000000000000000A /* PostHog */ = {isa = XCSwiftPackageProductDependency; package = ABE000000000000000000000; productName = PostHog; };
+		ABC00000000000000000000B /* PostHog */ = {isa = XCSwiftPackageProductDependency; package = ABE000000000000000000000; productName = PostHog; };
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		F1A00000000000000000000D /* Debug */ = {

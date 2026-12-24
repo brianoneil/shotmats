@@ -399,6 +399,7 @@ struct ContentView: View {
     /// a multi-second export never looks like a dead button.
     private func startExport(_ kind: ExportKind) {
         guard exportStatus == nil else { return }
+        Analytics.shared.exportStarted(kind, count: doc.screenshots.count)
         exportStatus = "Preparing export…"
         Task { @MainActor in
             // Let the progress overlay draw before rendering takes over the main actor.

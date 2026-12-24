@@ -84,6 +84,7 @@ final class ShotMatDocument {
         guard !new.isEmpty else { return }
         registerUndo("Add Screenshot", from: snapshot())
         screenshots.append(contentsOf: new)
+        Analytics.shared.imported(count: new.count)
         selectedID = new.first?.id
     }
 

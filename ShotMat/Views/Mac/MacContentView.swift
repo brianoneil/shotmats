@@ -511,6 +511,7 @@ struct MacContentView: View {
 
     private func startExport(_ kind: ExportKind) {
         guard exportStatus == nil, !doc.screenshots.isEmpty else { return }
+        Analytics.shared.exportStarted(kind, count: doc.screenshots.count)
         exportStatus = "Preparing export…"
         Task { @MainActor in
             await Task.yield()

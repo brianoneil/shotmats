@@ -1,3 +1,4 @@
+import PostHog
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -7,6 +8,10 @@ import UIKit
 
 @main
 struct ShotMatApp: App {
+    init() {
+        Analytics.shared.start()
+    }
+
     #if os(macOS)
     @NSApplicationDelegateAdaptor(ShotMatMacAppDelegate.self) private var appDelegate
     @State private var document = ShotMatDocument()
@@ -89,4 +94,55 @@ struct ShotMatApp: App {
         }
     }
     #endif
+}
+
+/// Shared by the editor and SwiftUI views that depend on asynchronously loaded flags.
+@Observable
+final class Analytics {
+    static let shared = Analytics()
+    private var started = false
+    private var flagRevision = 0
+
+    private init() {}
+
+    func start() {
+        guard !started else { return }
+        #if DEBUG
+        guard ProcessInfo.processInfo.environment["SHOTMATS_ANALYTICS"] == "1" else { return }
+        #endif
+        let token = "phc_ySknydtfBmkT79UthMYpUkLsaKkRj6JhomY5CvZuZ5PK"
+        guard !token.isEmpty else { return }
+        let config = PostHogConfig(projectToken: token, host: "https://us.i.posthog.com")
+        config.personProfiles = .never
+        config.captureScreenViews = false
+        config.capturePushNotificationSubscriptions = false
+        config.capturePushNotificationOpened = false
+        #if os(iOS)
+        config.sessionReplay = false
+        config.surveys = false
+        #endif
+        PostHogSDK.shared.onFeatureFlags { [weak self] _ in
+            self?.flagRevision += 1
+        }
+        PostHogSDK.shared.setup(config)
+        started = true
+    }
+
+    func isEnabled(_ key: String, fallback: Bool = false) -> Bool {
+        guard started else { return fallback }
+        _ = flagRevision // Register a SwiftUI observation dependency on each flag refresh.
+        return PostHogSDK.shared.isFeatureEnabled(key, defaultValue: fallback)
+    }
+
+    func imported(count: Int) {
+        guard started else { return }
+        PostHogSDK.shared.capture("screenshots_imported", properties: ["image_count": count])
+    }
+
+    func exportStarted(_ kind: ExportKind, count: Int) {
+        guard started else { return }
+        PostHogSDK.shared.capture("export_started", properties: [
+            "destination": String(describing: kind), "image_count": count
+        ])
+    }
 }

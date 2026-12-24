@@ -155,3 +155,13 @@ Debug builds accept:
 
 `-ShotMatDemoImages` relies on file access outside the sandbox; use an unsigned build, or copy the
 images into a folder chosen through the app, when testing the sandboxed Mac app.
+
+## PostHog analytics and feature flags
+
+The site and both Apple targets use [ShotMats on PostHog US](https://us.posthog.com/project/843374). The public project token appears in `website/public/analytics.js` and `ShotMat/ShotMatApp.swift`. Keep them in sync. Never put a personal API key in either client.
+
+- Release builds capture lifecycle events, `screenshots_imported` and `export_started`. The latter measures intent, including exports that are later cancelled. Debug builds stay offline unless the scheme sets `SHOTMATS_ANALYTICS=1`.
+- The site captures page views, exits, `testflight_invite_opened`, `testflight_email_clicked` and future `app_store_clicked` links on shotmats.com and www.shotmats.com. An email click does not confirm delivery.
+- Each installation and browser has its own random identifier. We do not link a site visit to an app install. Keep images, filenames, paths and user-entered content out of events.
+
+Create a boolean [feature flag](https://us.posthog.com/project/843374/feature_flags) and use its exact key. SwiftUI views can read `Analytics.shared.isEnabled("new-editor")` inside `body`. They refresh when flags arrive. Website scripts loaded after analytics.js can call `window.shotMatsFlags.isEnabled("new-editor")` at first render and again on the window event `shotmats:flags`. Both default to false until a value is available. Keep the existing experience usable offline and when analytics is blocked.

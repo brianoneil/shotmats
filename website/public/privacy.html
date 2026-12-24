@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy Policy — ShotMats</title>
-    <meta name="description" content="ShotMats runs 100% on your device. No account, no cloud upload, no tracking." />
+    <meta name="description" content="How ShotMats handles screenshots, background photos, app preferences, website visits and support requests." />
     <link rel="icon" type="image/png" href="/assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,6 +13,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/analytics.js"></script>
   </head>
   <body>
     <header class="nav">
@@ -35,16 +36,15 @@
       <section class="subpage-hero">
         <div class="container">
           <div class="eyebrow">Privacy Policy</div>
-          <h1>Everything stays on your device.</h1>
-          <p>ShotMats has no accounts, no cloud uploads, no ads, and no analytics SDKs.</p>
+          <h1>Your screenshots stay yours.</h1>
+          <p>You can frame a screenshot without creating an account. ShotMats does the work on your device and doesn’t send your images to Brainivy Labs.</p>
         </div>
       </section>
 
       <section class="container subpage-body">
         <h2>Data Collection</h2>
         <p>
-          ShotMats does not collect, store, transmit, or sell any personal data. Screenshots and
-          background photos you import are processed locally in memory on your iPhone or iPad and
+          Screenshots and background photos you import are processed on your device and
           never leave your device unless you explicitly export or share them using system controls.
         </p>
 
@@ -70,8 +70,15 @@
 
         <h2>Analytics &amp; Third Parties</h2>
         <p>
-          ShotMats includes zero third-party analytics, crash-reporting, advertising, or tracking
-          frameworks.
+          We use PostHog to measure app use and roll out features. It receives a random installation
+          identifier, device and app details, app opens, the number of images imported and export
+          starts with the chosen destination and image count. We don’t send PostHog your images,
+          filenames or folder paths. Brainivy Labs doesn’t sell personal information.
+        </p>
+        <p>
+          We use PostHog to measure page visits, referral sources and clicks on access and download
+          buttons, and to roll out features. PostHog stores a random identifier in your browser and
+          receives browser and device details and your IP address. We don’t record sessions.
         </p>
 
         <h2>Contact</h2>
