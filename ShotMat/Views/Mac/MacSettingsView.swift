@@ -6,7 +6,7 @@ import SwiftUI
 /// automatic framing and the window appearance override.
 struct MacSettingsView: View {
     @AppStorage(ScreenshotLibrary.autoFrameDefaultsKey) private var autoFrame = true
-    @AppStorage(ScreenshotLibrary.folderDefaultsKey) private var folderPath = ScreenshotLibrary.defaultFolder.path
+    @AppStorage(ScreenshotLibrary.folderDefaultsKey) private var folderPath = ""
     @AppStorage(ScreenshotLibrary.appearanceDefaultsKey) private var appearanceRaw = MacAppearance.system.rawValue
 
     var body: some View {
@@ -22,12 +22,6 @@ struct MacSettingsView: View {
                             .truncationMode(.middle)
                             .frame(maxWidth: 240, alignment: .trailing)
                         Button("Choose…") { chooseFolder() }
-                        if folderPath != ScreenshotLibrary.defaultFolder.path {
-                            Button("Use Desktop") {
-                                folderPath = ScreenshotLibrary.defaultFolder.path
-                                UserDefaults.standard.removeObject(forKey: ScreenshotLibrary.bookmarkDefaultsKey)
-                            }
-                        }
                     }
                 }
                 Text("ShotMats watches this folder and frames new captures as soon as macOS saves them. Nothing leaves your Mac.")
@@ -64,6 +58,7 @@ struct MacSettingsView: View {
     }
 
     private var displayPath: String {
+        if folderPath.isEmpty { return "Choose Desktop or another folder" }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         if folderPath.hasPrefix(home) {
             return "~" + folderPath.dropFirst(home.count)

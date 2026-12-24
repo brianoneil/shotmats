@@ -16,7 +16,7 @@ struct MacContentView: View {
     @AppStorage("inspectorWidth") private var inspectorWidth = 380.0
     @AppStorage("inspectorTab") private var inspectorTabRaw = InspectorTab.frame.rawValue
     @AppStorage(ScreenshotLibrary.autoFrameDefaultsKey) private var autoFrame = true
-    @AppStorage(ScreenshotLibrary.folderDefaultsKey) private var screenshotFolderPath = ScreenshotLibrary.defaultFolder.path
+    @AppStorage(ScreenshotLibrary.bookmarkDefaultsKey) private var folderBookmark: Data?
     @AppStorage(ScreenshotLibrary.appearanceDefaultsKey) private var appearanceRaw = MacAppearance.system.rawValue
 
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -179,7 +179,7 @@ struct MacContentView: View {
             watcher.stop()
             MacCommandCenter.shared.actions = ShotMatActions()
         }
-        .onChange(of: screenshotFolderPath) { _, _ in startWatching() }
+        .onChange(of: folderBookmark) { _, _ in startWatching() }
         .onChange(of: doc.screenshots.count) { old, new in
             if old == 0, new > 0 { inspectorVisible = true }
         }
@@ -410,9 +410,10 @@ struct MacContentView: View {
     }
 
     private func frameLatest() {
+        if folderBookmark == nil, ScreenshotLibrary.chooseFolder() == nil { return }
         Task {
             guard let image = await ImageImporter.latestScreenshot() else {
-                errorMessage = "No screenshots found in \(ScreenshotLibrary.configuredFolder.lastPathComponent). Choose a folder in Settings."
+                errorMessage = "No screenshots found. Check the screenshot folder in Settings."
                 return
             }
             doc.add([image])
@@ -438,7 +439,8 @@ struct MacContentView: View {
                 }
             }
         }
-        watcher.start(folder: ScreenshotLibrary.resolvedFolder())
+        guard let folder = ScreenshotLibrary.resolvedFolder() else { watcher.stop(); return }
+        watcher.start(folder: folder)
     }
 
     private func loadDropped(_ providers: [NSItemProvider]) -> Bool {
@@ -511,13 +513,14 @@ struct MacContentView: View {
 
     private func startExport(_ kind: ExportKind) {
         guard exportStatus == nil, !doc.screenshots.isEmpty else { return }
-        Analytics.shared.exportStarted(kind, count: doc.screenshots.count)
+        let attempt = ExportAttempt(kind, document: doc)
         exportStatus = "Preparing export…"
         Task { @MainActor in
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(60))
             let images = await renderOutputs()
-            guard !images.isEmpty else {
+            guard images.count == attempt.expectedCount else {
+                attempt.fail(.render)
                 finishExport()
                 errorMessage = "Couldn’t render the export."
                 return
@@ -526,6 +529,7 @@ struct MacContentView: View {
                 images.compactMap { $0.pngData() }
             }.value
             guard pngData.count == images.count else {
+                attempt.fail(.encode)
                 finishExport()
                 errorMessage = "Couldn’t encode the export."
                 return
@@ -536,10 +540,12 @@ struct MacContentView: View {
                 finishExport()
                 do {
                     let urls = try await MacExporter.export(pngData: pngData)
+                    attempt.complete()
                     show(urls.count == 1 ? "Exported \(urls[0].lastPathComponent)" : "Exported \(urls.count) images")
                 } catch MacExportError.cancelled {
-                    // The user closed the panel; nothing to report.
+                    attempt.cancel()
                 } catch {
+                    attempt.fail(.files, error: error)
                     errorMessage = error.localizedDescription
                 }
             case .share:
@@ -547,22 +553,31 @@ struct MacContentView: View {
                     ImageExporter.temporaryFiles(pngData: pngData)
                 }.value
                 finishExport()
-                guard !urls.isEmpty else {
+                guard urls.count == pngData.count else {
+                    attempt.fail(.sharePreparation)
                     errorMessage = "Couldn’t prepare the share."
                     return
                 }
-                MacSharing.present(urls: urls)
+                MacSharing.present(urls: urls, attempt: attempt)
             case .copy:
-                ImageExporter.copy(pngData: pngData)
+                guard ImageExporter.copy(pngData: pngData) else {
+                    attempt.fail(.copy)
+                    exportStatus = nil
+                    errorMessage = "Couldn’t copy the export."
+                    return
+                }
+                attempt.complete()
                 finishExport()
                 show(pngData.count == 1 ? "Copied image" : "Copied \(pngData.count) images")
             case .photos:
                 exportStatus = "Saving to Photos…"
                 do {
                     try await ImageExporter.saveToPhotos(pngData: pngData)
+                    attempt.complete()
                     finishExport()
                     show(pngData.count == 1 ? "Saved to Photos" : "Saved \(pngData.count) images to Photos")
                 } catch {
+                    attempt.fail(.photos, error: error)
                     finishExport()
                     errorMessage = error.localizedDescription
                 }

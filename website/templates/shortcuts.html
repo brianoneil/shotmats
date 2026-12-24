@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Nunito:wght@800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- shared header -->
+
+    <main>
+      <section class="subpage-hero">
+        <div class="container">
+          <div class="eyebrow">{{common.shortcuts}}</div>
+          <h1>{{h1}}</h1>
+          <p>{{p_add_frame_screenshot_s_to}}</p>
+        </div>
+      </section>
+
+      <section class="container subpage-body">
+        <h2>{{h2_copy_a_framed_screenshot}}</h2>
+        <p>{{prereq}}</p>
+        <p>{{p_in_shortcuts_create_a}}</p>
+        <ol class="recipe">
+          <li>{{li_get_latest_screenshots_set}}</li>
+          <li>{{li_frame_screenshot_s}}</li>
+          <li>{{li_copy_to_clipboard}}</li>
+        </ol>
+        <details><summary>{{trouble}}</summary><p>{{help}}</p></details>
+        <h2>{{h2_frame_screenshot_s_settings}}</h2>
+        <table class="param-table">
+          <thead><tr><th scope="col">{{th}}</th><th scope="col">{{th_2}}</th></tr></thead>
+          <tbody>
+            <tr><td>{{td_screenshots}}</td><td>{{td_pass_in_one_or}}</td></tr>
+            <tr><td>{{td_save_multiple_as}}</td><td>{{td_combined_image_puts_all}}</td></tr>
+            <tr><td>{{td_spacing}}</td><td>{{td_enter_a_whole_number}}</td></tr>
+          </tbody>
+        </table>
+        <h2>{{h2_reuse_your_style}}</h2>
+        <p>{{p_set_your_background_shadow}}</p>
+
+        <h2>{{h2_save_a_batch_to}}</h2>
+        <p>{{p_start_with_select_photos}}</p>
+
+        <h2>{{h2_share_both_duo_displays}}</h2>
+        <p>{{p_select_a_cover_screenshot}}</p>
+
+        <h2>{{h2_use_siri}}</h2>
+        <p>{{p_say_frame_screenshots_with}}</p>
+      </section>
+    </main>
+
+    <footer class="closing">
+      <div class="container closing-inner" style="padding-top: 48px; gap: 32px">
+        <div class="footer" style="border-top: 0; padding-top: 0">
+          <div>{{common.copyright}}</div>
+          <div class="footer-links">
+            <a href="/privacy">{{common.privacy}}</a>
+            <a href="/terms">{{common.terms}}</a>
+            <a href="/shortcuts">{{common.shortcuts}}</a>
+            <a href="/support">{{common.support}}</a>
+            <a href="/press">{{common.press}}</a>
+            <a href="mailto:hello@shotmats.com">hello@shotmats.com</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

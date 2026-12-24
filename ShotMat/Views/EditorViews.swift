@@ -1,70 +1,167 @@
 #if os(iOS)
-import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct EmptyStateView: View {
-    @Binding var pickerItems: [PhotosPickerItem]
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
+    let onPhotos: () -> Void
     let onFiles: () -> Void
     let onPaste: () -> Void
     let onLatest: () -> Void
+    let onHelp: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                HeroIllustration()
-                    .frame(height: 220)
-                    .padding(.top, 24)
-                VStack(spacing: 8) {
-                    Text("Frame your screenshots")
-                        .font(.title2.bold())
-                    Text("The quickest way to add device frames to your screenshots. Open one to begin.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.horizontal, 32)
-
-                VStack(spacing: 12) {
-                    Button(action: onLatest) {
-                        Label("Frame Latest Screenshot", systemImage: "camera.viewfinder")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-
-                    PhotosPicker(selection: $pickerItems, maxSelectionCount: 10, matching: .images) {
-                        Label("Choose from Photos", systemImage: "photo.on.rectangle")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-
-                    HStack(spacing: 12) {
-                        Button(action: onFiles) {
-                            Label("Files", systemImage: "folder").frame(maxWidth: .infinity)
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height && geo.size.width >= 560 && !typeSize.isAccessibilitySize
+            let layout = wide ? AnyLayout(HStackLayout(spacing: Theme.Space.xl))
+                              : AnyLayout(VStackLayout(spacing: Theme.Space.lg))
+            ScrollView {
+                layout {
+                    WelcomeArtwork()
+                        .frame(maxWidth: 440)
+                        .frame(height: min(geo.size.height * (wide ? 0.65 : 0.35), 320))
+                    VStack(spacing: Theme.Space.xl) {
+                        VStack(spacing: Theme.Space.sm) {
+                            Text("ShotMats")
+                                .font(.system(.largeTitle, design: .rounded, weight: .black))
+                            Text("Choose a screenshot and we’ll match it to a device frame.")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(Theme.ink.opacity(0.7))
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: 310)
                         }
-                        Button(action: onPaste) {
-                            Label("Paste", systemImage: "doc.on.clipboard").frame(maxWidth: .infinity)
-                        }
+                        actions
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
+                    .frame(maxWidth: wide ? min(360, geo.size.width * 0.48) : 360)
+                    .layoutPriority(1)
                 }
-                .padding(.horizontal, 24)
-
-                Text("Tip: you can also drop images here, or use the “Frame Screenshot(s)” action in Shortcuts.")
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
+                .padding(.horizontal, wide ? Theme.Space.lg : Theme.Space.xl)
+                .padding(.vertical, Theme.Space.xl)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .overlay(alignment: .topLeading) {
+                    Button(action: onHelp) {
+                        Image(systemName: "questionmark.circle")
+                            .font(.title2.weight(.medium))
+                            .foregroundStyle(Theme.ink.opacity(0.6))
+                            .frame(width: 44, height: 44)
+                    }
+                    .padding(Theme.Space.sm)
+                    .accessibilityLabel("How to use ShotMats")
+                }
             }
-            .padding(.bottom, 32)
+            .scrollBounceBehavior(.basedOnSize)
         }
+        .foregroundStyle(Theme.ink)
+        .background(Theme.panel.ignoresSafeArea())
+    }
+
+    private var actions: some View {
+        VStack(spacing: Theme.Space.md) {
+            Button(action: onPhotos) {
+                Label("Choose from Photos", systemImage: "photo.on.rectangle")
+                    .padding(.horizontal, Theme.Space.md)
+                    .padding(.vertical, Theme.Space.sm)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .foregroundStyle(colorScheme == .dark ? Theme.panel : .white)
+                    .background(colorScheme == .dark ? Theme.accent : Color(red: 0.82, green: 0.235, blue: 0.09), in: Capsule())
+            }
+            Button(action: onLatest) {
+                Label("Latest Screenshot", systemImage: "camera.viewfinder")
+                    .padding(.horizontal, Theme.Space.md)
+                    .padding(.vertical, Theme.Space.sm)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Theme.raised, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.hairline))
+            }
+            HStack(spacing: 0) {
+                Button(action: onFiles) {
+                    Label("Files", systemImage: "folder")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                Rectangle().fill(Theme.hairline).frame(width: 1, height: Theme.Space.lg)
+                Button(action: onPaste) {
+                    Label("Paste", systemImage: "doc.on.clipboard")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+            }
+            .font(.subheadline.bold())
+        }
+        .font(.headline)
+        .multilineTextAlignment(.center)
+        .buttonStyle(.plain)
     }
 }
 
-/// Demo phone drawn with the real frame renderer.
+/// The two Duo displays show the same landscape at different times of day.
+private struct WelcomeArtwork: View {
+    var body: some View {
+        GeometryReader { geo in
+            let unit = min(geo.size.width / 320, geo.size.height / 220)
+            ZStack {
+                device(Self.day, width: 228 * unit)
+                    .rotationEffect(.degrees(-7))
+                    .offset(x: -30 * unit, y: -6 * unit)
+                device(Self.night, width: 110 * unit)
+                    .rotationEffect(.degrees(9))
+                    .offset(x: 85 * unit, y: 18 * unit)
+                Image(systemName: "sparkles")
+                    .font(.system(size: 29 * unit, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                    .offset(x: 118 * unit, y: -76 * unit)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func device(_ shot: Screenshot, width: CGFloat) -> some View {
+        let style = FrameStyle()
+        let scale = width / FrameResolver.outerSize(for: shot, style: style).width
+        return FramedScreenshotView(shot: shot, style: style, scale: scale)
+            .shadow(color: .black.opacity(0.2), radius: width * 0.06, y: width * 0.06)
+    }
+
+    private static let day = sample(night: false)
+    private static let night = sample(night: true)
+
+    private static func sample(night: Bool) -> Screenshot {
+        let size = night ? CGSize(width: 280, height: 407) : CGSize(width: 570, height: 401)
+        let sky: [UInt32] = night ? [0x192455, 0x7269C8, 0xFF9D9C] : [0xFF8456, 0xFFD98A, 0xFFF1AF]
+        let hills: [UInt32] = night ? [0x655DB7, 0x393F8B, 0x192455] : [0xFF9260, 0xEB4D34, 0x842544]
+        let artwork = ZStack {
+            LinearGradient(colors: sky.map { RGBAColor(hex: $0).color }, startPoint: .top, endPoint: .bottom)
+            if night {
+                Image(systemName: "moon.stars.fill").font(.system(size: 82))
+                    .foregroundStyle(.white).offset(x: -24, y: -72)
+            } else {
+                Circle().fill(Color(red: 1, green: 0.97, blue: 0.78))
+                    .frame(width: 148).offset(x: -68, y: -30)
+            }
+            ForEach(0..<3) { i in
+                Path { path in
+                    let y = size.height * (0.55 + CGFloat(i) * 0.13)
+                    let wave: CGFloat = i == 1 ? -92 : 84
+                    path.move(to: CGPoint(x: 0, y: y))
+                    path.addCurve(to: CGPoint(x: size.width, y: y - wave / 2),
+                                  control1: CGPoint(x: size.width * 0.38, y: y + wave),
+                                  control2: CGPoint(x: size.width * 0.65, y: y - wave * 1.8))
+                    path.addLine(to: CGPoint(x: size.width, y: size.height))
+                    path.addLine(to: CGPoint(x: 0, y: size.height))
+                    path.closeSubpath()
+                }
+                .fill(RGBAColor(hex: hills[i]).color)
+            }
+        }
+        let renderer = ImageRenderer(content: artwork.frame(width: size.width, height: size.height))
+        var shot = Screenshot(image: renderer.uiImage ?? UIImage())
+        shot.frame = .device(id: night ? "iphoneduocover" : "iphoneduoinner", finish: "Space Black")
+        return shot
+    }
+}
 
 struct CanvasPreview: View {
     @Environment(ShotMatDocument.self) private var doc
@@ -213,22 +310,23 @@ struct OnboardingView: View {
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(spacing: 28) {
-            Spacer()
-            Text("Welcome to ShotMats").font(.largeTitle.bold()).multilineTextAlignment(.center)
-            VStack(alignment: .leading, spacing: 22) {
-                row("iphone.gen3", "Automatic device frames", "ShotMats matches each screenshot to the right iPhone, iPad, Mac or Apple Watch by its exact resolution.")
-                row("paintpalette", "Backgrounds and shadows", "Add colours, gradients, photos or a blurred backdrop, with adjustable shadow and padding.")
-                row("square.stack.3d.up", "Many screenshots at once", "Combine several screenshots side by side or export them separately.")
-                row("bolt.fill", "Shortcuts ready", "Use the “Frame Screenshot(s)” action to automate framing.")
+        ScrollView {
+            VStack(spacing: 28) {
+                Text("Welcome to ShotMats").font(.largeTitle.bold()).multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 22) {
+                    row("iphone.gen3", "Automatic device frames", "ShotMats matches each screenshot to the right iPhone, iPad, Mac or Apple Watch by its exact resolution.")
+                    row("paintpalette", "Backgrounds and shadows", "Add colours, gradients, photos or a blurred backdrop, with adjustable shadow and padding.")
+                    row("square.stack.3d.up", "Many screenshots at once", "Combine several screenshots side by side or export them separately.")
+                    row("bolt.fill", "Shortcuts ready", "Use the “Frame Screenshot(s)” action to automate framing.")
+                }
+                .padding(.horizontal, 28)
+                Button(action: onContinue) { Text("Done").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
             }
-            .padding(.horizontal, 28)
-            Spacer()
-            Button(action: onContinue) { Text("Continue").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
+            .padding(.top, Theme.Space.xl)
         }
     }
 

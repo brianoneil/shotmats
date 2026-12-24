@@ -275,13 +275,15 @@ struct MacPreviewWindow: View {
 
     private func startExport(_ kind: ExportKind) {
         guard exportStatus == nil, !doc.screenshots.isEmpty else { return }
+        let attempt = ExportAttempt(kind, document: doc)
         exportStatus = "Preparing export…"
         Task { @MainActor in
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(60))
             let images = await FrameRenderer.renderOutputsAsync(shots: doc.screenshots, style: doc.style,
                                                                 photo: doc.backgroundPhoto)
-            guard !images.isEmpty else {
+            guard images.count == attempt.expectedCount else {
+                attempt.fail(.render)
                 exportStatus = nil
                 errorMessage = "Couldn’t render the export."
                 return
@@ -290,6 +292,7 @@ struct MacPreviewWindow: View {
                 images.compactMap { $0.pngData() }
             }.value
             guard pngData.count == images.count else {
+                attempt.fail(.encode)
                 exportStatus = nil
                 errorMessage = "Couldn’t encode the export."
                 return
@@ -300,9 +303,11 @@ struct MacPreviewWindow: View {
                 exportStatus = nil
                 do {
                     _ = try await MacExporter.export(pngData: pngData)
+                    attempt.complete()
                 } catch MacExportError.cancelled {
-                    // Dismissed panel.
+                    attempt.cancel()
                 } catch {
+                    attempt.fail(.files, error: error)
                     errorMessage = error.localizedDescription
                 }
             case .share:
@@ -310,19 +315,28 @@ struct MacPreviewWindow: View {
                     ImageExporter.temporaryFiles(pngData: pngData)
                 }.value
                 exportStatus = nil
-                if urls.isEmpty {
+                if urls.count != pngData.count {
+                    attempt.fail(.sharePreparation)
                     errorMessage = "Couldn’t prepare the share."
                 } else {
-                    MacSharing.present(urls: urls)
+                    MacSharing.present(urls: urls, attempt: attempt)
                 }
             case .copy:
-                ImageExporter.copy(pngData: pngData)
+                guard ImageExporter.copy(pngData: pngData) else {
+                    attempt.fail(.copy)
+                    exportStatus = nil
+                    errorMessage = "Couldn’t copy the export."
+                    return
+                }
+                attempt.complete()
                 exportStatus = nil
             case .photos:
                 exportStatus = "Saving to Photos…"
                 do {
                     try await ImageExporter.saveToPhotos(pngData: pngData)
+                    attempt.complete()
                 } catch {
+                    attempt.fail(.photos, error: error)
                     errorMessage = error.localizedDescription
                 }
                 exportStatus = nil

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ShotMats Analytics"
+  short_description: "Analyze ShotMats usage and export outcomes in PostHog"
+  default_prompt: "Use $shotmats-analytics to summarize ShotMats usage over the last seven complete days."

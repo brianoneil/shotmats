@@ -13,8 +13,9 @@ struct MacEmptyState: View {
     let onAddImage: (UIImage) -> Void
 
     @AppStorage(ScreenshotLibrary.autoFrameDefaultsKey) private var autoFrame = true
-    @AppStorage(ScreenshotLibrary.folderDefaultsKey) private var screenshotFolderPath = ScreenshotLibrary.defaultFolder.path
+    @AppStorage(ScreenshotLibrary.folderDefaultsKey) private var screenshotFolderPath = ""
 
+    @AppStorage(ScreenshotLibrary.bookmarkDefaultsKey) private var folderBookmark: Data?
     @State private var recents: [URL] = []
 
     var body: some View {
@@ -87,16 +88,24 @@ struct MacEmptyState: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .background(Theme.stage)
-        .onAppear {
-            Task {
-                recents = await Task.detached(priority: .utility) {
-                    ScreenshotLibrary.recent(limit: 4)
-                }.value
-            }
+        .task(id: folderBookmark) {
+            let files = await Task.detached(priority: .utility) {
+                ScreenshotLibrary.recent(limit: 4)
+            }.value
+            if !Task.isCancelled { recents = files }
         }
     }
 
+    @ViewBuilder
     private var watcherNote: some View {
+        if autoFrame && folderBookmark == nil {
+            Button("Choose Screenshot Folder…") { _ = ScreenshotLibrary.chooseFolder() }
+        } else {
+            watcherStatus
+        }
+    }
+
+    private var watcherStatus: some View {
         HStack(spacing: 7) {
             Image(systemName: autoFrame ? "dot.radiowaves.left.and.right" : "pause.circle")
                 .font(.system(size: 11, weight: .bold))

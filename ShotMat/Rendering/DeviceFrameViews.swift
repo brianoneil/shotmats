@@ -123,8 +123,9 @@ struct PhoneFrameView: View {
         let w = screen.width
         let sr = g.screenRect
         switch params.cutout {
-        case .dynamicIsland:
-            let iw = w * 0.31, ih = w * 0.092
+        case .dynamicIsland, .compactIsland:
+            let iw = w * (params.cutout == .compactIsland ? 0.20 : 0.31)
+            let ih = w * 0.092
             let island = CGRect(x: sr.midX - iw / 2, y: sr.minY + w * 0.03, width: iw, height: ih)
             Capsule().fill(Color.black).place(island)
             Circle()

@@ -68,37 +68,58 @@ enum ImageImporter {
         return ImageCanvas.resized(image, toPixelSize: target) ?? image
     }
 
-    /// The newest screenshot available on this platform. On the Mac that is a file in the watched
-    /// screenshot folder; on iOS it comes from the photo library.
+    #if os(macOS)
     static func latestScreenshot() async -> UIImage? {
-        #if os(macOS)
-        return ScreenshotLibrary.latestImage()
-        #else
+        ScreenshotLibrary.latestImage()
+    }
+    #else
+    enum ScreenshotError: Error {
+        case denied, restricted, limited, empty, unavailable
+
+        var title: String {
+            switch self {
+            case .denied, .restricted: "Photo access is off"
+            case .limited: "No shared screenshots"
+            case .empty: "No screenshots found"
+            case .unavailable: "Couldn’t load the screenshot"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .denied: "Choose a screenshot yourself or allow photo access in Settings to use Latest Screenshot."
+            case .restricted: "This device restricts photo access. You can still import a screenshot from Files."
+            case .limited: "ShotMats can only see selected photos. Choose a screenshot from your library or change access in Settings."
+            case .empty: "Take a screenshot and save it to Photos, or choose another image to frame."
+            case .unavailable: "Check your connection if the screenshot is in iCloud, or choose another image."
+            }
+        }
+    }
+
+    static func latestScreenshot() async throws(ScreenshotError) -> UIImage {
         let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-        guard status == .authorized || status == .limited else { return nil }
+        if status == .restricted { throw .restricted }
+        guard status == .authorized || status == .limited else { throw .denied }
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "(mediaSubtypes & %d) != 0", PHAssetMediaSubtype.photoScreenshot.rawValue)
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         options.fetchLimit = 1
-        var asset = PHAsset.fetchAssets(with: .image, options: options).firstObject
-        if asset == nil {
-            let anyImage = PHFetchOptions()
-            anyImage.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-            anyImage.fetchLimit = 1
-            asset = PHAsset.fetchAssets(with: .image, options: anyImage).firstObject
+        guard let asset = PHAsset.fetchAssets(with: .image, options: options).firstObject else {
+            throw status == .limited ? .limited : .empty
         }
-        guard let asset else { return nil }
         let request = PHImageRequestOptions()
         request.isNetworkAccessAllowed = true
         request.deliveryMode = .highQualityFormat
         request.version = .current
-        return await withCheckedContinuation { continuation in
+        let data: Data? = await withCheckedContinuation { continuation in
             PHImageManager.default().requestImageDataAndOrientation(for: asset, options: request) { data, _, _, _ in
-                continuation.resume(returning: data.flatMap(UIImage.init(data:)))
+                continuation.resume(returning: data)
             }
         }
-        #endif
+        guard let data, let image = UIImage(data: data) else { throw .unavailable }
+        return image
     }
+    #endif
 }
 
 enum ImageExporter {
@@ -124,7 +145,7 @@ enum ImageExporter {
         }
     }
 
-    static func copy(pngData: [Data]) {
+    static func copy(pngData: [Data]) -> Bool {
         #if os(macOS)
         let board = NSPasteboard.general
         board.clearContents()
@@ -133,9 +154,10 @@ enum ImageExporter {
             item.setData(data, forType: .png)
             return item
         }
-        if !items.isEmpty { board.writeObjects(items) }
+        return !items.isEmpty && board.writeObjects(items)
         #else
         UIPasteboard.general.items = pngData.map { [UTType.png.identifier: $0] }
+        return true
         #endif
     }
 
@@ -178,8 +200,15 @@ struct PNGDocument: FileDocument {
 #if os(iOS)
 struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
+    let attempt: ExportAttempt
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, completed, _, error in
+            if let error { attempt.fail(.share, error: error) }
+            else if completed { attempt.complete() }
+            else { attempt.cancel() }
+        }
+        return controller
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

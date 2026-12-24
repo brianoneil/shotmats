@@ -48,6 +48,7 @@ final class ShotMatDocument {
             var before = snapshot()
             before.style = oldValue
             registerUndo("Edit Settings", from: before, coalescing: true)
+            if !isRestoring { Analytics.shared.styleChanged(from: oldValue, to: style) }
             style.save()
         }
     }
@@ -84,7 +85,7 @@ final class ShotMatDocument {
         guard !new.isEmpty else { return }
         registerUndo("Add Screenshot", from: snapshot())
         screenshots.append(contentsOf: new)
-        Analytics.shared.imported(count: new.count)
+        Analytics.shared.capture("screenshots_imported", ["image_count": new.count])
         selectedID = new.first?.id
     }
 
@@ -123,6 +124,11 @@ final class ShotMatDocument {
               screenshots[i].frame != choice else { return }
         registerUndo("Change Frame", from: snapshot())
         screenshots[i].frame = choice
+        let size = screenshots[i].pixelSize
+        Analytics.shared.capture("device_frame_changed", [
+            "frame": choice.analyticsID, "image_count": 1,
+            "orientation": size.width == size.height ? "square" : (size.isLandscape ? "landscape" : "portrait")
+        ])
     }
 
     func setTentFacingLeft(_ left: Bool, for id: UUID) {
@@ -133,6 +139,9 @@ final class ShotMatDocument {
     }
 
     func applyFrameToAll(_ choice: FrameChoice) {
+        let changed = screenshots.filter { $0.frame != choice }.count
+        guard changed > 0 else { return }
+        Analytics.shared.capture("device_frame_changed", ["frame": choice.analyticsID, "image_count": changed])
         registerUndo("Apply Frame to All", from: snapshot())
         for i in screenshots.indices { screenshots[i].frame = choice }
     }

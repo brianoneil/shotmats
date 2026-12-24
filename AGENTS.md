@@ -1,3 +1,7 @@
+## ShotMats usage questions
+
+For questions about usage, feature adoption, activation, exports or retention, follow [.agents/skills/shotmats-analytics/SKILL.md](.agents/skills/shotmats-analytics/SKILL.md). Keep the dictionary and queries in sync when changing events.
+
 <!-- posthog:setup:start -->
 ## PostHog
 

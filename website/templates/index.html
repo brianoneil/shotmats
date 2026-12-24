@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta
+      name="description"
+      content="{{description}}"
+    />
+    <meta property="og:url" content="https://shotmats.com/" />
+    <meta property="og:title" content="{{title}}" />
+    <meta
+      property="og:description"
+      content="{{description}}"
+    />
+    <meta property="og:image" content="https://shotmats.com/assets/og-image.jpg" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#fffdfb" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Nunito:wght@800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- shared header -->
+
+    <main>
+      <section class="hero">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <h1 class="hero-title">{{hero_title}}</h1>
+            <p class="hero-lead">{{hero_lead}}</p>
+            <div class="hero-actions">
+              <button type="button" class="btn-primary" data-open-download>{{common.invite}}</button>
+              <span class="hero-meta">{{hero_meta}}</span>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <a class="film-link" href="/assets/demo-v2.mp4" aria-haspopup="dialog" aria-controls="film">
+              <img class="mat-image" src="/assets/demo-v1.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+              <span class="film-label">{{watchDemo}} <span dir="ltr">0:18</span></span>
+            </a>
+          </div>
+          <dialog id="film" aria-label="{{watchDemo}}">
+            <button type="button" aria-label="{{common.close}}" autofocus>×</button>
+            <video controls playsinline preload="none" poster="/assets/demo-v1.webp" aria-label="{{demoSummary}}">
+              <track kind="captions" src="/assets/demo-v2.en.vtt" srclang="en" label="English" />
+            </video>
+            <a href="/assets/demo-v2.mp4" hidden>{{openVideo}}</a>
+          </dialog>
+        </div>
+      </section>
+
+      <section class="how">
+        <div class="container how-inner">
+          <div class="how-copy">
+            <div class="eyebrow">{{eyebrow}}</div>
+            <h2 class="section-title">{{section_title}}</h2>
+            <p class="section-body">{{section_body}}</p>
+          </div>
+          <figure class="comparison" data-stage="finished">
+            <div class="stage">
+              <img src="/assets/raw-duo-unfolded.webp" alt="{{demoAlt}}" width="2853" height="2007" />
+            </div>
+            <div class="steps" role="group" aria-label="{{eyebrow}}">
+              <button value="original" aria-pressed="false" data-caption="{{rawCaption}}">{{original}}</button>
+              <button value="framed" aria-pressed="false" data-caption="{{frameCaption}}">{{framed}}</button>
+              <button value="finished" aria-pressed="true" data-caption="{{finishCaption}}">{{finished}}</button>
+            </div>
+            <figcaption aria-live="polite">{{finishCaption}}</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="features" id="features">
+        <div class="container features-inner">
+          <article class="feature-col">
+            <h2 class="feature-title">{{feature_title}}</h2>
+            <p class="feature-text">{{feature_text}}</p>
+            <div class="phone-frame">
+              <img
+                src="/assets/iphone-duo-frame.webp"
+                alt="{{alt_11}}"
+                width="300"
+                height="560"
+                loading="lazy"
+              />
+            </div>
+          </article>
+
+          <article class="feature-col">
+            <h2 class="feature-title">{{feature_title_2}}</h2>
+            <p class="feature-text">{{feature_text_2}}</p>
+            <div class="phone-frame">
+              <img
+                src="/assets/iphone-background.webp"
+                alt="{{alt_12}}"
+                width="300"
+                height="560"
+                loading="lazy"
+              />
+            </div>
+          </article>
+
+          <article class="feature-col">
+            <h2 class="feature-title">{{feature_title_3}}</h2>
+            <p class="feature-text">{{feature_text_3}}</p>
+            <div class="phone-frame">
+              <img
+                src="/assets/iphone-export.webp"
+                alt="{{alt_13}}"
+                width="300"
+                height="560"
+                loading="lazy"
+              />
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="lineup">
+        <div class="container lineup-inner">
+          <div class="lineup-header">
+            <h2 class="lineup-title">{{lineup_title}}</h2>
+            <p class="lineup-text">{{lineup_text}}</p>
+          </div>
+          <img
+            class="mat-image lineup-img"
+            src="/assets/family.webp"
+            alt="{{alt_14}}"
+            width="1168"
+            height="442"
+            loading="lazy"
+          />
+          <div class="mono-caption">{{mono_caption_3}}</div>
+        </div>
+      </section>
+
+      <section class="foldables" id="foldables">
+        <div class="container foldables-inner">
+          <div class="foldables-hero">
+            <div class="foldables-copy">
+              <div class="eyebrow eyebrow-light">{{eyebrow_eyebrow_light}}</div>
+              <h2 class="foldables-title">{{foldables_title}}</h2>
+              <p class="foldables-text">{{foldables_text}}</p>
+            </div>
+            <div class="duo-devices">
+              <div class="duo-frame duo-frame-open">
+                <img
+                  src="/assets/open-duo-frame.webp"
+                  alt="{{alt_2}}"
+                  width="500"
+                  height="352"
+                />
+              </div>
+              <div class="duo-frame duo-frame-closed">
+                <img
+                  src="/assets/closed-duo-frame.webp"
+                  alt="{{alt_3}}"
+                  width="200"
+                  height="291"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="postures">
+            <div class="postures-header">
+              <div class="postures-heading-group">
+                <div class="eyebrow eyebrow-light">{{eyebrow_eyebrow_light_2}}</div>
+                <h3 class="postures-title">{{postures_title}}</h3>
+              </div>
+              <p class="postures-subtitle">{{postures_subtitle}}</p>
+            </div>
+
+            <div class="postures-grid">
+              <article class="posture-card posture-closed">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-closed.webp"
+                    alt="{{alt_4}}"
+                    width="156"
+                    height="217"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">{{posture_pill}}</span>
+                  <span class="posture-caption">{{posture_caption}}</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-open">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-open.webp"
+                    alt="{{alt_5}}"
+                    width="262"
+                    height="193"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">{{posture_pill_2}}</span>
+                  <span class="posture-caption">{{posture_caption_2}}</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-book">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-book.webp"
+                    alt="{{alt_6}}"
+                    width="246"
+                    height="211"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">{{pill_2}}</span>
+                  <span class="posture-caption">{{posture_caption_3}}</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-tabletop">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-tabletop.webp"
+                    alt="{{alt_7}}"
+                    width="244"
+                    height="212"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">{{posture_pill_3}}</span>
+                  <span class="posture-caption">{{posture_caption_4}}</span>
+                </div>
+              </article>
+
+              <article class="posture-card posture-tent">
+                <div class="posture-stage">
+                  <img
+                    src="/assets/duo-tent.webp"
+                    alt="{{alt_8}}"
+                    width="264"
+                    height="188"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="posture-meta">
+                  <span class="posture-pill">{{posture_pill_4}}</span>
+                  <span class="posture-caption">{{posture_caption_5}}</span>
+                </div>
+              </article>
+            </div>
+
+            <p class="postures-note">{{postures_note}}</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="details">
+        <div class="container details-inner">
+          <div class="details-intro">
+            <h2 class="details-title">{{details_title}}</h2>
+            <p class="section-body">{{section_body_2}}</p>
+          </div>
+          <div class="details-list">
+            <div class="details-row">
+              <h3>{{h3_frames_drawn_in_code}}</h3>
+              <p>{{p_shotmats_draws_the_bezel}}</p>
+            </div>
+            <div class="details-row">
+              <h3>{{h3_shortcuts_action}}</h3>
+              <p>{{p_add_frame_screenshot_s_to}}</p>
+            </div>
+            <div class="details-row">
+              <h3>{{h3_one_png_or_several}}</h3>
+              <p>{{p_drag_devices_into_order}}</p>
+            </div>
+            <div class="details-row">
+              <h3>{{h3_full_screen_preview}}</h3>
+              <p>{{p_zoom_in_to_check}}</p>
+            </div>
+            <div class="details-row">
+              <h3>{{h3_landscape_and_browser_frames}}</h3>
+              <p>{{p_landscape_screenshots_get_a}}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="closing">
+      <div class="container closing-inner">
+        <div class="closing-cta-row">
+          <h2 class="closing-title">{{closing_title}}</h2>
+          <div class="closing-right">
+            <img
+              class="closing-icon"
+              src="/assets/icon.webp"
+              alt=""
+              width="120"
+              height="120"
+              loading="lazy"
+            />
+            <button type="button" class="btn-primary" data-open-download>{{common.invite}}</button>
+          </div>
+        </div>
+        <div class="footer">
+          <div>{{common.copyright}}</div>
+          <div class="footer-links">
+            <a href="/privacy">{{common.privacy}}</a>
+            <a href="/terms">{{common.terms}}</a>
+            <a href="/shortcuts">{{common.shortcuts}}</a>
+            <a href="/support">{{common.support}}</a>
+            <a href="/press">{{common.press}}</a>
+            <a href="mailto:hello@shotmats.com">hello@shotmats.com</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </body>
+</html>

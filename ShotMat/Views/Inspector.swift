@@ -18,6 +18,8 @@ enum InspectorTab: String, CaseIterable, Identifiable {
 struct InspectorPanel: View {
     @Binding var tab: InspectorTab
     let actions: ExportActions
+    var showsTabs = true
+    var compactInspector = false
     @Namespace private var pill
 
     var body: some View {
@@ -35,7 +37,7 @@ struct InspectorPanel: View {
         .background(Theme.panel)
         #else
         VStack(spacing: 0) {
-            tabs
+            if showsTabs { tabs }
             content
                 .frame(maxHeight: .infinity)
         }
@@ -92,7 +94,7 @@ struct InspectorPanel: View {
         Group {
             switch tab {
             case .frame: FrameInspector()
-            case .background: BackgroundInspector()
+            case .background: BackgroundInspector(compact: compactInspector)
             case .shadow: ShadowInspector()
             case .layout: LayoutInspector()
             case .export: ExportInspector(actions: actions)
@@ -178,7 +180,9 @@ struct FrameInspector: View {
                 Section {
                     VStack(alignment: .leading, spacing: Theme.Space.md) {
                         FrameHeader(shot: shot)
-                        ScreenshotActions(shot: shot, index: index)
+                        if doc.screenshots.count > 1 {
+                            ScreenshotActions(shot: shot, index: index)
+                        }
                     }
                     .listRowBackground(Color.clear)
                     // Leading inset matches the section titles below, so the column has one left edge.
@@ -499,6 +503,7 @@ private struct OptionRow: View {
 // MARK: - Background
 
 struct BackgroundInspector: View {
+    var compact = false
     @Environment(ShotMatDocument.self) private var doc
     @State private var photoItem: PhotosPickerItem?
 
@@ -508,13 +513,21 @@ struct BackgroundInspector: View {
         @Bindable var doc = doc
         Form {
             Section {
-                Picker("Background", selection: $doc.style.backgroundType) {
+                let picker = Picker("Background", selection: $doc.style.backgroundType) {
                     ForEach(BackgroundType.allCases) { Text($0.title).tag($0) }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
                 .accessibilityLabel("Background type")
                 .accessibilityValue(doc.style.backgroundType.title)
+                if compact {
+                    picker.pickerStyle(.menu)
+                } else {
+                    picker.pickerStyle(.segmented)
+                        .labelsHidden()
+                        #if os(iOS)
+                        .listRowInsets(EdgeInsets(top: Theme.Space.xs, leading: Theme.Space.xs,
+                                                  bottom: Theme.Space.xs, trailing: Theme.Space.xs))
+                        #endif
+                }
             }
             switch doc.style.backgroundType {
             case .none:
@@ -526,7 +539,10 @@ struct BackgroundInspector: View {
                         HStack(spacing: 4) {
                             ForEach(solidPresets, id: \.self) { hex in
                                 let c = RGBAColor(hex: hex)
-                                Button { doc.style.backgroundColor = c } label: {
+                                Button {
+                                    doc.style.backgroundColor = c
+                                    Analytics.shared.capture("preset_applied", ["preset": "solid_\(hex)"])
+                                } label: {
                                     Swatch(color: c.color, selected: doc.style.backgroundColor == c)
                                 }
                                 .buttonStyle(.plain)
@@ -543,6 +559,7 @@ struct BackgroundInspector: View {
                                     doc.style.gradientStart = p.start
                                     doc.style.gradientEnd = p.end
                                     doc.style.gradientAngle = p.angle
+                                    Analytics.shared.capture("preset_applied", ["preset": "gradient_\(p.id)"])
                                 } label: {
                                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                                         .fill(LinearGradient(colors: [p.start.color, p.end.color], startPoint: .topLeading, endPoint: .bottomTrailing))

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Nunito:wght@800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- shared header -->
+
+    <main>
+      <section class="subpage-hero">
+        <div class="container">
+          <div class="eyebrow">{{common.press}}</div>
+          <h1>{{h1}}</h1>
+          <p>{{p_use_these_images_in}}</p>
+          <a class="btn-primary" href="/press-kit.zip" download>{{bundle}}</a>
+        </div>
+      </section>
+
+      <section class="container subpage-body" style="max-width: 1120px">
+        <h2>{{h2_about_shotmats}}</h2>
+        <p>{{p_shotmats_is_a_screenshot}}</p>
+        <ul>
+          <li>{{beta}}</li>
+          <li>{{li_runs_on_iphone_and}}</li>
+          <li>{{li_includes_frames_for_iphone}}</li>
+          <li>{{li_exports_combined_or_separate}}</li>
+          <li>{{li_processes_images_locally_without}}</li>
+        </ul>
+        <h2>{{h2_artwork}}</h2>
+        <div class="asset-grid">
+          <div class="asset-card">
+            <img src="/assets/icon.webp" alt="{{alt}}" />
+            <a href="/assets/icon.webp" download>{{a_download_app_icon_webp}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/duo-pair.webp" alt="{{alt_2}}" />
+            <a href="/assets/duo-pair.webp" download>{{a_download_duo_pair}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/family.webp" alt="{{alt_3}}" />
+            <a href="/assets/family.webp" download>{{a_download_device_lineup}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/duo-book.webp" alt="{{alt_4}}" />
+            <a href="/assets/duo-book.webp" download>{{a_download_duo_in_book}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/duo-tabletop.webp" alt="{{alt_5}}" />
+            <a href="/assets/duo-tabletop.webp" download>{{a_download_duo_in_tabletop}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/duo-tent.webp" alt="{{alt_6}}" />
+            <a href="/assets/duo-tent.webp" download>{{a_download_duo_in_tent}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/open-duo-frame.webp" alt="{{alt_7}}" />
+            <a href="/assets/open-duo-frame.webp" download>{{a_download_duo_editor}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/og-image.jpg" alt="{{alt_8}}" />
+            <a href="/assets/og-image.jpg" download>{{a_download_cover_image}}</a>
+          </div>
+          <div class="asset-card">
+            <img src="/assets/iphone-background.webp" alt="{{editorAlt}}" />
+            <a href="/assets/iphone-background.webp" download>{{editor}}</a>
+          </div>
+        </div>
+        <p>{{p_tent_is_a_stylized}}</p>
+        <h2>{{h2_brand_colors}}</h2>
+        <div class="swatch-grid">
+          <div class="swatch">
+            <div class="swatch-chip" style="background: #f2542d"></div>
+            <div class="swatch-info">
+              <div class="swatch-name">{{swatch_name}}</div>
+              <div class="swatch-hex">#F2542D</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background: #1f1a17"></div>
+            <div class="swatch-info">
+              <div class="swatch-name">{{swatch_name_2}}</div>
+              <div class="swatch-hex">#1F1A17</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background: #fbf3e4"></div>
+            <div class="swatch-info">
+              <div class="swatch-name">{{swatch_name_3}}</div>
+              <div class="swatch-hex">#FBF3E4</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background: #fffdfb"></div>
+            <div class="swatch-info">
+              <div class="swatch-name">{{swatch_name_4}}</div>
+              <div class="swatch-hex">#FFFDFB</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background: linear-gradient(135deg, #6a5ae0, #f08bb8)"></div>
+            <div class="swatch-info">
+              <div class="swatch-name">{{swatch_name_5}}</div>
+              <div class="swatch-hex">#6A5AE0 → #F08BB8</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <footer class="closing">
+      <div class="container closing-inner" style="padding-top: 48px; gap: 32px">
+        <div class="footer" style="border-top: 0; padding-top: 0">
+          <div>{{common.copyright}}</div>
+          <div class="footer-links">
+            <a href="/privacy">{{common.privacy}}</a>
+            <a href="/terms">{{common.terms}}</a>
+            <a href="/shortcuts">{{common.shortcuts}}</a>
+            <a href="/support">{{common.support}}</a>
+            <a href="/press">{{common.press}}</a>
+            <a href="mailto:hello@shotmats.com">hello@shotmats.com</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

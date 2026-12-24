@@ -6,16 +6,20 @@ import UniformTypeIdentifiers
 struct ShareItem: Identifiable {
     let id = UUID()
     let urls: [URL]
+    let attempt: ExportAttempt
 }
 
 struct ContentView: View {
     @Environment(ShotMatDocument.self) private var doc
-    @AppStorage("didShowOnboarding") private var didShowOnboarding = false
+    @Environment(\.openURL) private var openURL
+    @State private var loadingLatest = false
+    @State private var screenshotError: ImageImporter.ScreenshotError?
 
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var tab: InspectorTab = .frame
     @State private var showImporter = false
     @State private var showPhotoPicker = false
+    @State private var fileAttempt: ExportAttempt?
     @State private var showExporter = false
     @State private var exportDocuments: [PNGDocument] = []
     @State private var shareItem: ShareItem?
@@ -35,14 +39,11 @@ struct ContentView: View {
     var body: some View {
         Group {
             if doc.screenshots.isEmpty {
-                NavigationStack {
-                    EmptyStateView(pickerItems: $pickerItems,
-                                   onFiles: { showImporter = true },
-                                   onPaste: paste,
-                                   onLatest: latestScreenshot)
-                        .navigationTitle("ShotMats")
-                        .navigationBarTitleDisplayMode(.inline)
-                }
+                EmptyStateView(onPhotos: { showPhotoPicker = true },
+                               onFiles: { showImporter = true },
+                               onPaste: paste,
+                               onLatest: latestScreenshot,
+                               onHelp: { showOnboarding = true })
             } else {
                 editor
             }
@@ -64,18 +65,45 @@ struct ContentView: View {
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
             if case let .success(urls) = result { doc.add(ImageImporter.load(urls: urls)) }
         }
-        .fileExporter(isPresented: $showExporter, documents: exportDocuments, contentType: .png) { result in
-            if case .success = result { show("Saved to Files") }
+        .fileExporter(isPresented: $showExporter, documents: exportDocuments, contentTypes: [.png]) { result in
+            defer { fileAttempt = nil }
+            switch result {
+            case .success(let urls) where urls.count == exportDocuments.count:
+                fileAttempt?.complete()
+                show("Saved to Files")
+            case .success: fileAttempt?.fail(.files)
+            case .failure(let error): fileAttempt?.fail(.files, error: error)
+            }
+        } onCancellation: {
+            fileAttempt?.cancel()
+            fileAttempt = nil
         }
         .sheet(item: $shareItem) { item in
-            ActivityView(items: item.urls).presentationDetents([.medium, .large])
+            ActivityView(items: item.urls, attempt: item.attempt).presentationDetents([.medium, .large])
         }
         .fullScreenCover(isPresented: $showFullScreen) {
             FullScreenPreview(doc: doc)
         }
         .sheet(isPresented: $showOnboarding) {
-            OnboardingView { didShowOnboarding = true; showOnboarding = false }
-                .interactiveDismissDisabled()
+            OnboardingView { showOnboarding = false }
+        }
+        .alert(screenshotError?.title ?? "", isPresented: Binding(
+            get: { screenshotError != nil },
+            set: { if !$0 { screenshotError = nil } }
+        ), presenting: screenshotError) { error in
+            if error == .restricted {
+                Button("Open Files") { showImporter = true }
+            } else {
+                Button("Choose from Photos") { showPhotoPicker = true }
+            }
+            if error == .denied || error == .limited {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { error in
+            Text(error.message)
         }
         .confirmationDialog("Remove all screenshots?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Remove All", role: .destructive) { doc.clear() }
@@ -99,7 +127,7 @@ struct ContentView: View {
             }
         }
         .overlay {
-            if let exportStatus {
+            if let exportStatus = loadingLatest ? "Loading screenshot…" : exportStatus {
                 ZStack {
                     Color.black.opacity(0.18).ignoresSafeArea()
                     VStack(spacing: 12) {
@@ -125,7 +153,6 @@ struct ContentView: View {
         .animation(.spring(duration: 0.35), value: toast)
         .fontDesign(.rounded)
         .tint(Theme.accent)
-        .onAppear { if !didShowOnboarding { showOnboarding = true } }
     }
 
     // MARK: Editor
@@ -134,77 +161,77 @@ struct ContentView: View {
         GeometryReader { geo in
             let layout = EditorLayout.resolve(size: geo.size, insets: geo.safeAreaInsets, posture: posture,
                                               isPad: UIDevice.current.userInterfaceIdiom == .pad)
+            let sideControls = posture == .closed || (posture != .unavailable && geo.size.width > geo.size.height)
             Group {
-                switch layout {
-                case .stacked:
-                    if posture == .closed {
-                        // On the Duo's cover display the navigation bar collapses into a vertical
-                        // rail over the stage, so this layout brings its own compact header.
-                        VStack(spacing: 0) {
-                            stageHeader
-                            preview
-                                .frame(height: max(stackedStageHeight(in: geo.size) - 50, 160))
-                            InspectorPanel(tab: $tab, actions: exportActions)
-                                .frame(maxHeight: .infinity)
-                        }
-                        .background(Theme.stage.ignoresSafeArea())
-                    } else {
-                        // The stage takes what the canvas needs (within 34–56% of the height);
-                        // a wide composition hands the leftover space to the inspector.
-                        NavigationStack {
-                            VStack(spacing: 0) {
-                                preview
-                                    .frame(height: stackedStageHeight(in: geo.size))
-                                InspectorPanel(tab: $tab, actions: exportActions)
-                                    .frame(maxHeight: .infinity)
-                            }
-                            .background(Theme.stage.ignoresSafeArea())
+                if sideControls {
+                    NavigationStack {
+                        arrangement(layout, size: geo.size, sideControls: true)
+                            .toolbar { toolbar(sideControls: true, compactInspector: layout.compactInspector) }
+                    }
+                } else if layout == .stacked {
+                    NavigationStack {
+                        arrangement(layout, size: geo.size, sideControls: false)
                             .navigationTitle("ShotMats")
                             .navigationBarTitleDisplayMode(.inline)
-                            .toolbar { toolbar }
-                        }
+                            .toolbar { toolbar(sideControls: false) }
                     }
-
-                case let .studio(sidebarWidth):
-                    HStack(spacing: 0) {
-                        stagePage
-                        InspectorPanel(tab: $tab, actions: exportActions)
-                            .frame(width: sidebarWidth)
-                            .overlay(alignment: .leading) { Rectangle().fill(Theme.hairline).frame(width: 1) }
-                    }
-
-                case let .book(hingeX):
-                    // Two pages meeting at the fold; a clear gutter keeps controls off the crease.
-                    HStack(spacing: 0) {
-                        stagePage
-                            .padding(.trailing, EditorLayout.hingeGutter)
-                            .frame(width: max(hingeX, 0))
-                            .background(Theme.stage.ignoresSafeArea())
-                        InspectorPanel(tab: $tab, actions: exportActions)
-                            .padding(.leading, EditorLayout.hingeGutter)
-                            .frame(maxWidth: .infinity)
-                            .background(Theme.panel.ignoresSafeArea())
-                    }
-                    .overlay(alignment: .topLeading) { foldShadow(vertical: true).offset(x: hingeX - 12) }
-
-                case let .flex(hingeY):
-                    // Fold runs across the screen: stage on the top half, controls on the bottom half.
-                    VStack(spacing: 0) {
-                        stagePage
-                            .padding(.bottom, EditorLayout.hingeGutter)
-                            .frame(height: max(hingeY, 0))
-                            .background(Theme.stage.ignoresSafeArea())
-                        InspectorPanel(tab: $tab, actions: exportActions)
-                            .padding(.top, EditorLayout.hingeGutter)
-                            .frame(maxHeight: .infinity)
-                            .background(Theme.panel.ignoresSafeArea())
-                    }
-                    .overlay(alignment: .topLeading) { foldShadow(vertical: false).offset(y: hingeY - 12) }
+                } else {
+                    arrangement(layout, size: geo.size, sideControls: false)
                 }
             }
             .animation(.spring(duration: 0.45, bounce: 0.15), value: layout)
         }
         .background { HingeReader(posture: $posture) }
+    }
+
+    @ViewBuilder
+    private func arrangement(_ layout: EditorLayout, size: CGSize, sideControls: Bool) -> some View {
+        let inspector = InspectorPanel(tab: $tab, actions: exportActions, showsTabs: !sideControls,
+                                       compactInspector: sideControls && layout.compactInspector)
+        switch layout {
+        case .stacked:
+            VStack(spacing: 0) {
+                preview.frame(height: stackedStageHeight(in: size))
+                inspector.frame(maxHeight: .infinity)
+            }
+            .background(Theme.stage.ignoresSafeArea())
+
+        case let .studio(sidebarWidth):
+            HStack(spacing: 0) {
+                stagePage(showsHeader: !sideControls)
+                inspector
+                    .frame(width: sidebarWidth)
+                    .overlay(alignment: .leading) { Rectangle().fill(Theme.hairline).frame(width: 1) }
+            }
+
+        case let .book(hingeX):
+            // Two pages meeting at the fold; a clear gutter keeps controls off the crease.
+            HStack(spacing: 0) {
+                stagePage(showsHeader: !sideControls)
+                    .padding(.trailing, EditorLayout.hingeGutter)
+                    .frame(width: max(hingeX, 0))
+                    .background(Theme.stage.ignoresSafeArea())
+                inspector
+                    .padding(.leading, EditorLayout.hingeGutter)
+                    .frame(maxWidth: .infinity)
+                    .background(Theme.panel.ignoresSafeArea())
+            }
+            .overlay(alignment: .topLeading) { foldShadow(vertical: true).offset(x: hingeX - 12) }
+
+        case let .flex(hingeY):
+            // Fold runs across the screen: stage on the top half, controls on the bottom half.
+            VStack(spacing: 0) {
+                stagePage(showsHeader: !sideControls)
+                    .padding(.bottom, EditorLayout.hingeGutter)
+                    .frame(height: max(hingeY, 0))
+                    .background(Theme.stage.ignoresSafeArea())
+                inspector
+                    .padding(.top, EditorLayout.hingeGutter)
+                    .frame(maxHeight: .infinity)
+                    .background(Theme.panel.ignoresSafeArea())
+            }
+            .overlay(alignment: .topLeading) { foldShadow(vertical: false).offset(y: hingeY - 12) }
+        }
     }
 
     private func stackedStageHeight(in size: CGSize) -> CGFloat {
@@ -216,15 +243,17 @@ struct ContentView: View {
     }
 
     /// Stage with its own header (used whenever the navigation bar is hidden).
-    private var stagePage: some View {
+    private func stagePage(showsHeader: Bool) -> some View {
         VStack(spacing: 0) {
-            stageHeader
-                // Keep the header in its own band above the flexible preview, with an opaque
-                // backing so its buttons always own their hit area.
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.stage)
-                .zIndex(1)
+            if showsHeader {
+                stageHeader
+                    // Keep the header in its own band above the flexible preview, with an opaque
+                    // backing so its buttons always own their hit area.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.stage)
+                    .zIndex(1)
+            }
             preview
         }
         .background(Theme.stage.ignoresSafeArea())
@@ -242,26 +271,25 @@ struct ContentView: View {
     }
 
     /// Header for the stage when the navigation bar is hidden: wordmark, screenshot count and the
-    /// export actions in one row. On the Duo's cover display the row tightens to fit the column.
+    /// export actions in one row.
     private var stageHeader: some View {
-        let compact = posture == .closed
-        let side: CGFloat = compact ? 32 : 38
-        return HStack(spacing: compact ? 6 : Theme.Space.sm) {
+        let side: CGFloat = 38
+        return HStack(spacing: Theme.Space.sm) {
             Text("ShotMats")
-                .font(Theme.display(compact ? 20 : 26))
+                .font(Theme.display(26))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
             Text("\(doc.screenshots.count)")
-                .font(.system(size: compact ? 11 : 13, weight: .heavy, design: .rounded).monospacedDigit())
+                .font(.system(size: 13, weight: .heavy, design: .rounded).monospacedDigit())
                 .foregroundStyle(Theme.accent)
-                .padding(.horizontal, compact ? 6 : 8).padding(.vertical, compact ? 2 : 3)
+                .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(Theme.accent.opacity(0.14), in: Capsule())
                 .accessibilityLabel("\(doc.screenshots.count) screenshot\(doc.screenshots.count == 1 ? "" : "s")")
             Spacer(minLength: 4)
             addMenu {
                 Image(systemName: "plus")
-                    .font(.system(size: compact ? 13 : 16, weight: .heavy))
+                    .font(.system(size: 16, weight: .heavy))
                     .foregroundStyle(Theme.accent)
                     .frame(width: side, height: side)
                     .background(Theme.accent.opacity(0.14), in: Circle())
@@ -270,7 +298,7 @@ struct ContentView: View {
                 Button(role: .destructive) { confirmClear = true } label: { Label("Remove All Screenshots", systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: compact ? 13 : 15, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .frame(width: side, height: side)
                     .background(Theme.ink.opacity(0.07), in: Circle())
@@ -283,13 +311,13 @@ struct ContentView: View {
                 // The worded pill needs room; a narrow page (a Duo book page, Display Zoom, larger
                 // text) gets the icon-only pill instead of a wrapped label.
                 ViewThatFits(in: .horizontal) {
-                    if !compact { exportPill(worded: true, compact: false, side: side) }
-                    exportPill(worded: false, compact: compact, side: side)
+                    exportPill(worded: true, side: side)
+                    exportPill(worded: false, side: side)
                 }
             }
         }
-        .padding(.horizontal, compact ? Theme.Space.md : Theme.Space.lg)
-        .padding(.top, compact ? Theme.Space.sm : Theme.Space.md)
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.top, Theme.Space.md)
     }
 
     /// Every way to bring in a screenshot, the same set the empty state offers.
@@ -306,8 +334,8 @@ struct ContentView: View {
         .accessibilityIdentifier("addScreenshots")
     }
 
-    private func exportPill(worded: Bool, compact: Bool, side: CGFloat) -> some View {
-        HStack(spacing: compact ? 4 : 6) {
+    private func exportPill(worded: Bool, side: CGFloat) -> some View {
+        HStack(spacing: 6) {
             if worded {
                 Label("Export", systemImage: "square.and.arrow.up")
             } else {
@@ -315,11 +343,11 @@ struct ContentView: View {
             }
             Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy))
         }
-        .font(.system(size: compact ? 14 : 15, weight: .heavy, design: .rounded))
+        .font(.system(size: 15, weight: .heavy, design: .rounded))
         .lineLimit(1)
         .fixedSize()
         .foregroundStyle(.white)
-        .padding(.horizontal, compact || !worded ? 11 : 16)
+        .padding(.horizontal, !worded ? 11 : 16)
         .frame(height: side)
         .background(Theme.accent, in: Capsule())
     }
@@ -346,21 +374,46 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        if !doc.screenshots.isEmpty {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { confirmClear = true } label: { Image(systemName: "trash") }
-                    .accessibilityLabel("Remove all screenshots")
+    private func toolbar(sideControls: Bool, compactInspector: Bool = false) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button { confirmClear = true } label: { Image(systemName: "trash") }
+                .accessibilityLabel("Remove all screenshots")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            addMenu { Image(systemName: "plus") }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { showFullScreen = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
+                .accessibilityLabel("View full screen")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { showExportOptions = true } label: { Image(systemName: "square.and.arrow.up") }
+                .accessibilityLabel("Export options")
+        }
+        if compactInspector {
+            ToolbarItem(placement: .bottomBar) {
+                Menu {
+                    Picker("Inspector", selection: $tab) {
+                        ForEach(InspectorTab.allCases) { item in
+                            Label(item.rawValue, systemImage: item.icon).tag(item)
+                        }
+                    }
+                } label: {
+                    Label(tab.rawValue, systemImage: tab.icon)
+                }
+                .accessibilityLabel("Inspector, \(tab.rawValue)")
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                addMenu { Image(systemName: "plus") }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showFullScreen = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
-                    .accessibilityLabel("View full screen")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                exportButton { Image(systemName: "square.and.arrow.up") }
+        } else if sideControls {
+            ToolbarItemGroup(placement: .bottomBar) {
+                ForEach(InspectorTab.allCases) { item in
+                    Button {
+                        tab = item
+                    } label: {
+                        Label(item.rawValue, systemImage: item.icon)
+                    }
+                    .tint(tab == item ? Theme.accent : Theme.ink)
+                    .accessibilityAddTraits(tab == item ? .isSelected : [])
+                }
             }
         }
     }
@@ -398,15 +451,16 @@ struct ContentView: View {
     /// Renders, encodes and writes off the main actor where possible, with immediate feedback so
     /// a multi-second export never looks like a dead button.
     private func startExport(_ kind: ExportKind) {
-        guard exportStatus == nil else { return }
-        Analytics.shared.exportStarted(kind, count: doc.screenshots.count)
+        guard exportStatus == nil, !doc.screenshots.isEmpty else { return }
+        let attempt = ExportAttempt(kind, document: doc)
         exportStatus = "Preparing export…"
         Task { @MainActor in
             // Let the progress overlay draw before rendering takes over the main actor.
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(80))
             let images = await renderOutputs()
-            guard !images.isEmpty else {
+            guard images.count == attempt.expectedCount else {
+                attempt.fail(.render)
                 finishExport()
                 show("Couldn’t render the export")
                 return
@@ -414,7 +468,8 @@ struct ContentView: View {
             let pngData = await Task.detached(priority: .userInitiated) {
                 images.compactMap { $0.pngData() }
             }.value
-            guard !pngData.isEmpty else {
+            guard pngData.count == images.count else {
+                attempt.fail(.encode)
                 finishExport()
                 show("Couldn’t encode the export")
                 return
@@ -425,23 +480,36 @@ struct ContentView: View {
                     ImageExporter.temporaryFiles(pngData: pngData)
                 }.value
                 finishExport()
-                guard !urls.isEmpty else { show("Couldn’t prepare the export"); return }
-                shareItem = ShareItem(urls: urls)
+                guard urls.count == pngData.count else {
+                    attempt.fail(.sharePreparation)
+                    show("Couldn’t prepare the export")
+                    return
+                }
+                shareItem = ShareItem(urls: urls, attempt: attempt)
             case .photos:
                 exportStatus = "Saving to Photos…"
                 do {
                     try await ImageExporter.saveToPhotos(pngData: pngData)
+                    attempt.complete()
                     finishExport()
                     show(pngData.count == 1 ? "Saved to Photos" : "Saved \(pngData.count) images to Photos")
                 } catch {
+                    attempt.fail(.photos, error: error)
                     finishExport()
                     show(error.localizedDescription)
                 }
             case .copy:
-                ImageExporter.copy(pngData: pngData)
+                guard ImageExporter.copy(pngData: pngData) else {
+                    attempt.fail(.copy)
+                    exportStatus = nil
+                    show("Couldn’t copy the export")
+                    return
+                }
+                attempt.complete()
                 finishExport()
                 show(pngData.count == 1 ? "Copied image" : "Copied \(pngData.count) images")
             case .files:
+                fileAttempt = attempt
                 exportDocuments = pngData.enumerated().map { index, data in
                     PNGDocument(data: data,
                                 filename: pngData.count == 1
@@ -464,11 +532,15 @@ struct ContentView: View {
     }
 
     private func latestScreenshot() {
+        guard !loadingLatest else { return }
+        loadingLatest = true
         Task {
-            if let image = await ImageImporter.latestScreenshot() {
+            defer { loadingLatest = false }
+            do throws(ImageImporter.ScreenshotError) {
+                let image = try await ImageImporter.latestScreenshot()
                 doc.add([image])
-            } else {
-                show("No screenshots found")
+            } catch {
+                screenshotError = error
             }
         }
     }

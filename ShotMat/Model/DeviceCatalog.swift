@@ -39,7 +39,7 @@ enum FoldPosture: String, Codable {
 }
 
 enum Cutout: String, Codable {
-    case dynamicIsland, notch, homeButton, holePunch, none
+    case dynamicIsland, compactIsland, notch, homeButton, holePunch, none
 }
 
 struct DeviceFinish: Identifiable, Hashable {
@@ -108,6 +108,8 @@ private func f(_ name: String, _ hex: UInt32, face: UInt32? = nil, band: UInt32?
 enum DeviceCatalog {
     // MARK: Finishes
 
+    // Apple’s iPhone 18 Pro color picker swatches.
+    private static let pro18 = [f("Burgundy", 0x2E0F14), f("Glacier", 0xA3B1C4), f("Silver", 0xC4C4C4), f("Black", 0x242424)]
     private static let pro17 = [f("Cosmic Orange", 0xE0702F), f("Deep Blue", 0x2E3B55), f("Silver", 0xD8D9DB)]
     private static let air = [f("Space Black", 0x2A2A2D), f("Cloud White", 0xEDEDE9), f("Light Gold", 0xE6D7BC), f("Sky Blue", 0xC5D8E8)]
     private static let base17 = [f("Black", 0x2F2F31), f("White", 0xF1F1EF), f("Mist Blue", 0xA8BBD2), f("Sage", 0xB5C1A4), f("Lavender", 0xC8BBDC)]
@@ -144,6 +146,9 @@ enum DeviceCatalog {
         DeviceSpec(id: "iphoneduotabletop", name: "iPhone Duo – Tabletop (Half Open)", kind: .phone, screen: PixelSize(2007, 2853), cutout: .none, cornerRatio: 165.0 / 2007, year: 2026, crease: true, posture: .tabletop, finishes: duo),
         DeviceSpec(id: "iphoneduotent", name: "iPhone Duo – Tent", kind: .phone, screen: PixelSize(2007, 2853), cutout: .none, cornerRatio: 165.0 / 2007, year: 2026, posture: .tent, finishes: duo),
         // iPhone
+        // Both 18 Pro simulator profiles specify 62 pt display corners at 3×.
+        DeviceSpec(id: "iphone18promax", name: "iPhone 18 Pro Max", kind: .phone, screen: PixelSize(1320, 2868), cutout: .compactIsland, cornerRatio: 186.0 / 1320, year: 2026, actionButton: true, cameraControl: true, finishes: pro18),
+        DeviceSpec(id: "iphone18pro", name: "iPhone 18 Pro", kind: .phone, screen: PixelSize(1206, 2622), cutout: .compactIsland, cornerRatio: 186.0 / 1206, year: 2026, actionButton: true, cameraControl: true, finishes: pro18),
         DeviceSpec(id: "iphone17promax", name: "iPhone 17 Pro Max", kind: .phone, screen: PixelSize(1320, 2868), cutout: .dynamicIsland, cornerRatio: 0.154, year: 2025, actionButton: true, cameraControl: true, finishes: pro17),
         DeviceSpec(id: "iphone17pro", name: "iPhone 17 Pro", kind: .phone, screen: PixelSize(1206, 2622), cutout: .dynamicIsland, cornerRatio: 0.154, year: 2025, actionButton: true, cameraControl: true, finishes: pro17),
         DeviceSpec(id: "iphoneair", name: "iPhone Air", kind: .phone, screen: PixelSize(1260, 2736), cutout: .dynamicIsland, cornerRatio: 0.152, year: 2025, actionButton: true, cameraControl: true, finishes: air),

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Nunito:wght@800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- shared header -->
+
+    <main>
+      <section class="subpage-hero">
+        <div class="container">
+          <div class="eyebrow">{{common.support}}</div>
+          <h1>{{h1}}</h1>
+          <p>{{p_find_a_fix_below}}</p>
+        </div>
+      </section>
+
+      <section class="container subpage-body">
+        <h2 id="beta">{{start}}</h2>
+        <details><summary>{{h2_which_systems_can_run}}</summary><p>{{p_shotmats_requires_ios_17}}</p></details>
+        <details><summary>{{join}}</summary><p>{{joinText}}</p></details>
+        <details><summary>{{missing}}</summary><p>{{missingText}}</p></details>
+        <details><summary>{{update}}</summary><p>{{updateText}}</p></details>
+        <h2 id="frames">{{frames}}</h2>
+        <details><summary>{{h2_how_do_i_change}}</summary><p>{{p_shotmats_looks_for_an}}</p></details>
+        <details><summary>{{h2_why_does_my_iphone}}</summary><p>{{p_an_unfolded_screenshot_doesn_t}}</p></details>
+        <details><summary>{{h2_how_do_i_rearrange}}</summary><p>{{p_on_iphone_or_ipad_2}}</p></details>
+        <h2 id="export">{{export}}</h2>
+        <details><summary>{{h2_why_can_t_latest_screenshot}}</summary><p>{{p_on_iphone_or_ipad}}</p></details>
+        <details><summary>{{h2_how_large_can_i}}</summary><p>{{p_the_longest_side_of}}</p></details>
+        <details id="actions"><summary>{{action}}</summary><p>{{actionText}}</p></details>
+        <details><summary>{{h2_report_a_bug_or}}</summary><p>{{report_body}}</p></details>
+      </section>
+    </main>
+
+    <footer class="closing">
+      <div class="container closing-inner" style="padding-top: 48px; gap: 32px">
+        <div class="footer" style="border-top: 0; padding-top: 0">
+          <div>{{common.copyright}}</div>
+          <div class="footer-links">
+            <a href="/privacy">{{common.privacy}}</a>
+            <a href="/terms">{{common.terms}}</a>
+            <a href="/shortcuts">{{common.shortcuts}}</a>
+            <a href="/support">{{common.support}}</a>
+            <a href="/press">{{common.press}}</a>
+            <a href="mailto:hello@shotmats.com">hello@shotmats.com</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

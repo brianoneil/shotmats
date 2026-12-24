@@ -61,31 +61,25 @@ enum ScreenshotLibrary {
 
     private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "bmp", "webp"]
 
-    static var defaultFolder: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
-    }
+    // Keep one folder grant open for the watcher and recent image previews.
+    private static let folderLock = NSLock()
+    private static var activeFolder: (bookmark: Data, url: URL)?
 
-    static var configuredFolder: URL {
-        if let path = UserDefaults.standard.string(forKey: folderDefaultsKey), !path.isEmpty {
-            return URL(fileURLWithPath: path, isDirectory: true)
-        }
-        return defaultFolder
-    }
+    static func resolvedFolder() -> URL? {
+        folderLock.lock()
+        defer { folderLock.unlock() }
+        let data = UserDefaults.standard.data(forKey: bookmarkDefaultsKey)
+        if let activeFolder, activeFolder.bookmark == data { return activeFolder.url }
+        activeFolder?.url.stopAccessingSecurityScopedResource()
+        activeFolder = nil
 
-    private static var scopedURL: URL?
-
-    /// Resolves the folder chosen in Settings (with its security-scoped bookmark); the default
-    /// Desktop is covered by the app's Desktop entitlement.
-    static func resolvedFolder() -> URL {
-        if let data = UserDefaults.standard.data(forKey: bookmarkDefaultsKey) {
-            var stale = false
-            if let url = try? URL(resolvingBookmarkData: data, options: [.withSecurityScope],
-                                  relativeTo: nil, bookmarkDataIsStale: &stale) {
-                if url.startAccessingSecurityScopedResource() { scopedURL = url }
-                return url
-            }
-        }
-        return configuredFolder
+        guard let data else { return nil }
+        var stale = false
+        guard let url = try? URL(resolvingBookmarkData: data, options: [.withSecurityScope],
+                                 relativeTo: nil, bookmarkDataIsStale: &stale),
+              url.startAccessingSecurityScopedResource() else { return nil }
+        activeFolder = (data, url)
+        return url
     }
 
     @MainActor
@@ -98,17 +92,11 @@ enum ScreenshotLibrary {
         panel.prompt = "Choose"
         panel.message = "Choose the folder where macOS saves your screenshots."
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
-        save(folder: url)
-        return url
-    }
-
-    @MainActor
-    static func save(folder url: URL) {
+        guard let data = try? url.bookmarkData(options: [.withSecurityScope],
+                                            includingResourceValuesForKeys: nil, relativeTo: nil) else { return nil }
         UserDefaults.standard.set(url.path, forKey: folderDefaultsKey)
-        if let data = try? url.bookmarkData(options: [.withSecurityScope],
-                                            includingResourceValuesForKeys: nil, relativeTo: nil) {
-            UserDefaults.standard.set(data, forKey: bookmarkDefaultsKey)
-        }
+        UserDefaults.standard.set(data, forKey: bookmarkDefaultsKey)
+        return url
     }
 
     static func imageFiles(in folder: URL) -> [URL] {
@@ -135,7 +123,7 @@ enum ScreenshotLibrary {
 
     /// Most recent screenshots in the watched folder, newest first.
     static func recent(limit: Int = 4) -> [URL] {
-        let folder = resolvedFolder()
+        guard let folder = resolvedFolder() else { return [] }
         let screenshots = imageFiles(in: folder).filter(looksLikeScreenshot)
         let candidates = screenshots.isEmpty ? imageFiles(in: folder) : screenshots
         return Array(sortedByDate(candidates).prefix(limit))
@@ -323,13 +311,46 @@ enum MacExporter {
 }
 
 @MainActor
-enum MacSharing {
-    private static var activePicker: NSSharingServicePicker?
+final class MacSharing: NSObject, @MainActor NSSharingServicePickerDelegate, NSSharingServiceDelegate {
+    // AppKit holds delegates weakly. Each window can have a share in flight.
+    private static var active: [ObjectIdentifier: MacSharing] = [:]
+    private let picker: NSSharingServicePicker
+    private let attempt: ExportAttempt
 
-    static func present(urls: [URL]) {
-        guard !urls.isEmpty, let view = NSApp.keyWindow?.contentView else { return }
+    private init(picker: NSSharingServicePicker, attempt: ExportAttempt) {
+        self.picker = picker
+        self.attempt = attempt
+    }
+
+    func sharingServicePicker(_ picker: NSSharingServicePicker,
+                              delegateFor service: NSSharingService) -> NSSharingServiceDelegate? { self }
+
+    func sharingServicePicker(_ picker: NSSharingServicePicker, didChoose service: NSSharingService?) {
+        if service == nil {
+            attempt.cancel()
+            Self.active[ObjectIdentifier(self)] = nil
+        }
+    }
+
+    func sharingService(_ service: NSSharingService, didShareItems items: [Any]) {
+        attempt.complete()
+        Self.active[ObjectIdentifier(self)] = nil
+    }
+
+    func sharingService(_ service: NSSharingService, didFailToShareItems items: [Any], error: Error) {
+        attempt.fail(.share, error: error)
+        Self.active[ObjectIdentifier(self)] = nil
+    }
+
+    static func present(urls: [URL], attempt: ExportAttempt) {
+        guard !urls.isEmpty, let view = NSApp.keyWindow?.contentView else {
+            attempt.fail(.sharePreparation)
+            return
+        }
         let picker = NSSharingServicePicker(items: urls)
-        activePicker = picker
+        let delegate = MacSharing(picker: picker, attempt: attempt)
+        active[ObjectIdentifier(delegate)] = delegate
+        picker.delegate = delegate
         let bounds = view.bounds
         let anchor = NSRect(x: bounds.maxX - 56, y: bounds.maxY - 48, width: 2, height: 2)
         picker.show(relativeTo: anchor, of: view, preferredEdge: .minY)

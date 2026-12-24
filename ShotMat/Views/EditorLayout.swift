@@ -18,6 +18,13 @@ enum EditorLayout: Equatable {
     /// Duo open in portrait: the fold runs horizontally, so stage on the top half and controls below.
     case flex(hingeY: CGFloat)
 
+    /// On the rotated cover the system otherwise moves four of the five inspector
+    /// buttons to overflow, leaving just Frame visible regardless of selection.
+    var compactInspector: Bool {
+        if case .studio(let width) = self { return width < 340 }
+        return false
+    }
+
     /// Gap kept clear on either side of the fold so nothing interactive sits on the crease.
     static let hingeGutter: CGFloat = Theme.Space.md
 
@@ -40,10 +47,16 @@ enum EditorLayout: Equatable {
             if posture == .partiallyOpen {
                 return .book(hingeX: fullWidth / 2 - insets.leading)
             }
-        case .closed, .unavailable:
+        case .closed:
+            // The vertical toolbar leaves slightly less than 600 pt on the rotated cover.
+            // Keep the inspector beside the stage so both can use the full height.
+            if landscape && size.width >= 560 { return .studio(sidebarWidth: 300) }
+            return .stacked
+        case .unavailable:
             break
         }
         guard size.width >= 600 else { return .stacked }
+        if posture == .fullyOpen { return .studio(sidebarWidth: 340) }
         // A portrait iPad is tall rather than wide: a full-width canvas over the inspector beats a sidebar.
         if isPad && !landscape { return .stacked }
         let sidebar = isPad ? min(max(size.width * 0.3, 320), 400) : min(max(size.width * 0.31, 290), 340)

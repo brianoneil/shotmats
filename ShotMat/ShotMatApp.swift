@@ -67,7 +67,6 @@ struct ShotMatApp: App {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
             .compactMap { UIImage(contentsOfFile: $0.path) }
         document.add(images)
-        UserDefaults.standard.set(true, forKey: "didShowOnboarding")
         #endif
     }
 
@@ -114,6 +113,14 @@ final class Analytics {
         guard !token.isEmpty else { return }
         let config = PostHogConfig(projectToken: token, host: "https://us.i.posthog.com")
         config.personProfiles = .never
+        // Include SDK lifecycle events so install cohorts can exclude legacy and QA builds.
+        config.setBeforeSend { event in
+            event.properties["analytics_schema"] = 2
+            #if DEBUG
+            event.properties["debug_build"] = true
+            #endif
+            return event
+        }
         config.captureScreenViews = false
         config.capturePushNotificationSubscriptions = false
         config.capturePushNotificationOpened = false
@@ -134,15 +141,85 @@ final class Analytics {
         return PostHogSDK.shared.isFeatureEnabled(key, defaultValue: fallback)
     }
 
-    func imported(count: Int) {
+    func capture(_ event: String, _ properties: [String: Any]) {
         guard started else { return }
-        PostHogSDK.shared.capture("screenshots_imported", properties: ["image_count": count])
+        PostHogSDK.shared.capture(event, properties: properties)
     }
 
-    func exportStarted(_ kind: ExportKind, count: Int) {
-        guard started else { return }
-        PostHogSDK.shared.capture("export_started", properties: [
-            "destination": String(describing: kind), "image_count": count
-        ])
+    func styleChanged(from old: FrameStyle, to style: FrameStyle) {
+        if old.backgroundType != style.backgroundType {
+            capture("background_changed", ["background": style.backgroundType.rawValue])
+        }
+        if old.shadowEnabled != style.shadowEnabled {
+            capture("shadow_changed", ["shadow_enabled": style.shadowEnabled])
+        }
+        if old.canvasAspect != style.canvasAspect || old.multiOutput != style.multiOutput ||
+            old.scaleMode != style.scaleMode || old.alignment != style.alignment {
+            capture("layout_changed", style.layoutProperties)
+        }
+    }
+}
+
+private extension FrameStyle {
+    var layoutProperties: [String: Any] {
+        ["aspect": canvasAspect.rawValue, "output_mode": multiOutput.rawValue,
+         "scale_mode": scaleMode.rawValue, "alignment": alignment.rawValue]
+    }
+}
+
+extension FrameChoice {
+    var analyticsID: String {
+        switch self {
+        case .device(let id, _): DeviceCatalog.spec(id)?.id ?? "unknown"
+        case .genericPhone: "genericPhone"
+        case .genericTablet: "genericTablet"
+        case .browser: "browser"
+        case .none: "none"
+        }
+    }
+}
+
+/// Snapshot only categorical settings. Never retain the document, image data or browser URL.
+@MainActor
+final class ExportAttempt {
+    enum Failure: String { case render, encode, files, photos, copy, sharePreparation, share }
+    private let start = ProcessInfo.processInfo.systemUptime
+    private var fields: [String: Any]
+    private var finished = false
+    let expectedCount: Int
+
+    init(_ kind: ExportKind, document: ShotMatDocument) {
+        let style = document.style
+        let shots = document.screenshots
+        expectedCount = style.multiOutput == .separate ? shots.count : 1
+        fields = style.layoutProperties
+        fields["destination"] = String(describing: kind)
+        fields["format"] = "png"
+        fields["image_count"] = shots.count
+        fields["output_count"] = expectedCount
+        fields["background"] = style.backgroundType.rawValue
+        fields["shadow_enabled"] = style.shadowEnabled
+        let frames = Set(shots.map { $0.frame.analyticsID })
+        fields["frame"] = frames.count == 1 ? frames.first : "mixed"
+        Analytics.shared.capture("export_started", fields)
+    }
+
+    func complete() { finish("export_completed") }
+    func cancel() { finish("export_cancelled") }
+    func fail(_ stage: Failure, error: Error? = nil) {
+        if let error, (error as NSError).domain == NSCocoaErrorDomain,
+           (error as NSError).code == NSUserCancelledError {
+            cancel()
+            return
+        }
+        fields["error_category"] = stage.rawValue
+        finish("export_failed")
+    }
+
+    private func finish(_ event: String) {
+        guard !finished else { return }
+        finished = true
+        fields["duration_ms"] = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+        Analytics.shared.capture(event, fields)
     }
 }

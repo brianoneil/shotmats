@@ -11,6 +11,11 @@
 
   // Only queue known actions. Never send a mailto URL, element text or form data.
   const pending = [];
+  function capture(name) {
+    if (client) client.capture(name);
+    else if (pending.length < 20) pending.push(name);
+  }
+  document.addEventListener("invite-request-accepted", () => capture("testflight_request_accepted"));
   document.addEventListener("click", (event) => {
     const target = event.target;
     let name;
@@ -18,8 +23,7 @@
     else if (target.closest('#download-dialog a[href^="mailto:"]')) name = "testflight_email_clicked";
     else if (target.closest('a[href^="https://apps.apple.com/"]')) name = "app_store_clicked";
     else return;
-    if (client) client.capture(name);
-    else if (pending.length < 20) pending.push(name);
+    capture(name);
   });
 
   const sdk = document.createElement("script");
