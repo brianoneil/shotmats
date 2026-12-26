@@ -1,19 +1,17 @@
 #if os(iOS) || RENDER_APP_ICON
 import SwiftUI
 
-/// Launch animation in the style of the app icon: a blocky "screenshot" (icon C's yellow chart screen) drops onto the default
-/// violet-to-pink canvas, a slim bezel snaps around it, and the unfolded Duo slides in beside
-/// it to complete the icon. Tap to skip. With Reduce Motion it shows the finished picture and fades.
+/// Two screenshots arrive, then acquire their device frames together.
+/// Tap to skip. Reduce Motion shows the finished artwork immediately.
 struct SplashView: View {
     /// Called once, when the splash should be removed.
     let onFinished: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dropped = false      // screenshot card has landed
-    @State private var framed = false       // phone bezel has snapped on
-    @State private var paired = false       // foldable has joined; phone shifted left
-    @State private var titled = false       // wordmark visible
-    @State private var landingPulse = false // brief squash when the card lands
+    @State private var phoneArrival: CGFloat = 0
+    @State private var duoArrival: CGFloat = 0
+    @State private var frameProgress: CGFloat = 0
+    @State private var titleProgress: CGFloat = 0
     @State private var finished = false
 
     #if DEBUG
@@ -36,8 +34,8 @@ struct SplashView: View {
                     Text("ShotMats")
                         .font(.system(size: m.unit * 0.40, weight: .black, design: .rounded))
                         .foregroundStyle(Palette.cream)
-                        .opacity(titled ? 1 : 0)
-                        .offset(y: titled ? 0 : m.unit * 0.12)
+                        .opacity(titleProgress)
+                        .offset(y: (1 - titleProgress) * m.unit * 0.12)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
@@ -56,9 +54,9 @@ struct SplashView: View {
     // Render the settled artwork without starting the launch timeline.
     static func iconArtwork() -> some View {
         var splash = SplashView(onFinished: {})
-        splash._dropped = State(initialValue: true)
-        splash._framed = State(initialValue: true)
-        splash._paired = State(initialValue: true)
+        splash._phoneArrival = State(initialValue: 1)
+        splash._duoArrival = State(initialValue: 1)
+        splash._frameProgress = State(initialValue: 1)
         let metrics = Metrics(container: CGSize(width: 600, height: 750))
         return splash.devices(metrics)
     }
@@ -71,37 +69,35 @@ struct SplashView: View {
             // Shared soft shadow under the pair.
             Ellipse()
                 .fill(Color.black.opacity(0.28))
-                .frame(width: paired ? m.pairWidth * 0.92 : m.phone.width * 0.9, height: m.unit * 0.16)
+                .frame(width: m.pairWidth * 0.92, height: m.unit * 0.16)
                 .blur(radius: m.unit * 0.09)
                 .offset(y: m.phone.height / 2 + m.unit * 0.10)
-                .opacity(dropped ? 1 : 0)
+                .opacity(duoArrival)
 
             foldable(m)
                 .geometryGroup()
-                .offset(x: paired ? m.foldableX : m.foldableX + m.unit * 1.6,
+                .offset(x: m.foldableX + (1 - duoArrival) * m.unit * 0.85,
                         y: (m.phone.height - m.foldable.height) / 2)
-                .opacity(paired ? 1 : 0)
+                .opacity(duoArrival)
 
-            // geometryGroup: the bezel and card inside move as one unit when the phone slides left,
-            // even while their own springs are still settling.
             phone(m)
                 .geometryGroup()
-                .offset(x: paired ? m.phoneX : 0)
+                .offset(x: m.phoneX - (1 - phoneArrival) * m.unit * 0.85)
+                .opacity(phoneArrival)
         }
         .frame(width: m.pairWidth, height: m.phone.height)
     }
 
-    /// The phone: bezel grows out from behind the screenshot card once it has landed.
+    /// The bezel and island appear together, with the island fixed in screen coordinates.
     private func phone(_ m: Metrics) -> some View {
         let screen = m.phoneFrame.screenRect.size
         return ZStack {
             RoundedRectangle(cornerRadius: m.phoneFrame.bodyCorner, style: .continuous)
                 .fill(Palette.bezel)
+                .padding(m.bezel * (1 - frameProgress))
                 .frame(width: m.phone.width, height: m.phone.height)
-                .scaleEffect(framed ? 1 : 0.86)
-                .opacity(framed ? 1 : 0)
+                .opacity(frameProgress)
 
-            // The dropped screenshot.
             ZStack {
                 RoundedRectangle(cornerRadius: m.phoneFrame.screenCorner, style: .continuous)
                     .fill(Palette.yellow)
@@ -118,16 +114,10 @@ struct SplashView: View {
                     .fill(Palette.bezel)
                     .frame(width: screen.width * 0.31, height: screen.width * 0.092)
                     .offset(y: -screen.height / 2 + screen.width * 0.076)
-                    .scaleEffect(framed ? 1 : 0.2)
-                    .opacity(framed ? 1 : 0)
+                    .opacity(frameProgress)
             }
             .frame(width: screen.width, height: screen.height)
-            .compositingGroup() // one shadow for the whole card, not one per bar
-            .shadow(color: .black.opacity(framed ? 0 : 0.30), radius: m.unit * 0.14, y: m.unit * 0.10)
-            .scaleEffect(x: landingPulse ? 1.06 : 1, y: landingPulse ? 0.95 : 1)
-            .scaleEffect(dropped ? 1 : 1.25)
-            .rotationEffect(.degrees(dropped ? 0 : -16))
-            .offset(x: dropped ? 0 : -m.unit * 0.5, y: dropped ? 0 : -m.container.height * 0.75)
+            .compositingGroup()
         }
     }
 
@@ -136,11 +126,14 @@ struct SplashView: View {
         let half = CGSize(width: m.foldable.width / 2, height: m.foldable.height)
         let outer = (half.height - 2 * m.bezel) * DeviceCatalog.duoInner.cornerRatio + m.bezel
         let inner = half.width - m.bezel
+        let inset = m.bezel * (1 - frameProgress)
         return HStack(spacing: 0) {
             // Left page: dark green with three bars.
             ZStack {
                 UnevenRoundedRectangle(topLeadingRadius: outer, bottomLeadingRadius: outer, style: .continuous)
                     .fill(Palette.bezel)
+                    .padding(.leading, inset).padding(.vertical, inset)
+                    .opacity(frameProgress)
                 ZStack {
                     UnevenRoundedRectangle(topLeadingRadius: outer - m.bezel, bottomLeadingRadius: outer - m.bezel, style: .continuous)
                         .fill(Palette.green)
@@ -153,12 +146,14 @@ struct SplashView: View {
                 .padding(.leading, m.bezel).padding(.vertical, m.bezel)
             }
             .frame(width: half.width, height: half.height)
-            .rotation3DEffect(.degrees(13), axis: (x: 0, y: 1, z: 0), anchor: .trailing, perspective: 0.5)
+            .rotation3DEffect(.degrees(13 * frameProgress), axis: (x: 0, y: 1, z: 0), anchor: .trailing, perspective: 0.5)
 
             // Right page: cream with the yellow dot.
             ZStack {
                 UnevenRoundedRectangle(bottomTrailingRadius: outer, topTrailingRadius: outer, style: .continuous)
                     .fill(Palette.bezel)
+                    .padding(.trailing, inset).padding(.vertical, inset)
+                    .opacity(frameProgress)
                 ZStack {
                     UnevenRoundedRectangle(bottomTrailingRadius: outer - m.bezel, topTrailingRadius: outer - m.bezel, style: .continuous)
                         .fill(Palette.cream)
@@ -175,7 +170,7 @@ struct SplashView: View {
                 .padding(.trailing, m.bezel).padding(.vertical, m.bezel)
             }
             .frame(width: half.width, height: half.height)
-            .rotation3DEffect(.degrees(-13), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.5)
+            .rotation3DEffect(.degrees(-13 * frameProgress), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.5)
         }
     }
 
@@ -214,35 +209,32 @@ struct SplashView: View {
 
     private func run() async {
         repeat {
-            reset()
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                let initial: CGFloat = reduceMotion ? 1 : 0
+                phoneArrival = initial
+                duoArrival = initial
+                frameProgress = initial
+                titleProgress = initial
+            }
             if reduceMotion {
-                dropped = true; framed = true; paired = true; titled = true
                 await pause(1.0)
             } else {
-                await pause(0.25)
-                withAnimation(.spring(duration: 0.55, bounce: 0.28)) { dropped = true }
-                await pause(0.34)
-                withAnimation(.easeOut(duration: 0.10)) { landingPulse = true }
                 await pause(0.10)
-                withAnimation(.spring(duration: 0.30, bounce: 0.5)) { landingPulse = false }
-                await pause(0.16)
-                withAnimation(.spring(duration: 0.38, bounce: 0.45)) { framed = true }
-                await pause(0.36)
-                withAnimation(.spring(duration: 0.55, bounce: 0.22)) { paired = true }
-                await pause(0.30)
-                withAnimation(.easeOut(duration: 0.35)) { titled = true }
-                await pause(0.95)
+                withAnimation(.easeOut(duration: 0.42)) { phoneArrival = 1 }
+                await pause(0.12)
+                withAnimation(.easeOut(duration: 0.42)) { duoArrival = 1 }
+                // Hold both bare screenshots briefly before applying the hardware.
+                await pause(0.65)
+                withAnimation(.easeInOut(duration: 0.30)) { frameProgress = 1 }
+                await pause(0.25)
+                withAnimation(.easeOut(duration: 0.30)) { titleProgress = 1 }
+                await pause(1.05)
             }
             if Self.loops { await pause(0.8) }
         } while Self.loops && !Task.isCancelled
         finish()
-    }
-
-    private func reset() {
-        var t = Transaction(); t.disablesAnimations = true
-        withTransaction(t) {
-            dropped = false; framed = false; paired = false; titled = false; landingPulse = false
-        }
     }
 
     private func pause(_ seconds: Double) async {
@@ -259,7 +251,6 @@ struct SplashView: View {
 
     /// Sizes derived from the window, so the scene fits the cover display, the open Duo and iPad alike.
     private struct Metrics {
-        let container: CGSize
         /// Base length: the phone's width.
         let unit: CGFloat
         let phone: CGSize
@@ -269,7 +260,6 @@ struct SplashView: View {
         let gap: CGFloat
 
         init(container: CGSize) {
-            self.container = container
             let duoWidth: CGFloat = 2.1
             let spacing: CGFloat = 0.14
             let byWidth = container.width * 0.70 / (1 + spacing + duoWidth)      // whole pair fits the width, clear of the Duo status column
