@@ -1,4 +1,4 @@
-#if os(iOS)
+#if os(iOS) || RENDER_APP_ICON
 import SwiftUI
 
 /// Launch animation in the style of the app icon: a blocky "screenshot" (icon C's yellow chart screen) drops onto the default
@@ -51,6 +51,18 @@ struct SplashView: View {
         .accessibilityAddTraits(.isImage)
         .task { await run() }
     }
+
+    #if RENDER_APP_ICON
+    // Render the settled artwork without starting the launch timeline.
+    static func iconArtwork() -> some View {
+        var splash = SplashView(onFinished: {})
+        splash._dropped = State(initialValue: true)
+        splash._framed = State(initialValue: true)
+        splash._paired = State(initialValue: true)
+        let metrics = Metrics(container: CGSize(width: 600, height: 750))
+        return splash.devices(metrics)
+    }
+    #endif
 
     // MARK: - Scene
 
@@ -294,8 +306,10 @@ struct SplashView: View {
     }
 }
 
+#if !RENDER_APP_ICON
 #Preview {
     SplashView {}
 }
+#endif
 
 #endif
