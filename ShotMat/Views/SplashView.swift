@@ -66,7 +66,8 @@ struct SplashView: View {
 
             foldable(m)
                 .geometryGroup()
-                .offset(x: paired ? m.foldableX : m.foldableX + m.unit * 1.6)
+                .offset(x: paired ? m.foldableX : m.foldableX + m.unit * 1.6,
+                        y: (m.phone.height - m.foldable.height) / 2)
                 .opacity(paired ? 1 : 0)
 
             // geometryGroup: the bezel and card inside move as one unit when the phone slides left,
@@ -121,7 +122,7 @@ struct SplashView: View {
     /// The unfolded Duo, bent slightly at its hinge like the icon.
     private func foldable(_ m: Metrics) -> some View {
         let half = CGSize(width: m.foldable.width / 2, height: m.foldable.height)
-        let outer = (half.height - 2 * m.bezel) * (165.0 / 2007) + m.bezel
+        let outer = (half.height - 2 * m.bezel) * DeviceCatalog.duoInner.cornerRatio + m.bezel
         let inner = half.width - m.bezel
         return HStack(spacing: 0) {
             // Left page: dark green with three bars.
@@ -257,17 +258,23 @@ struct SplashView: View {
 
         init(container: CGSize) {
             self.container = container
-            let byWidth = container.width * 0.70 / 2.78      // whole pair fits the width, clear of the Duo status column
+            let duoWidth: CGFloat = 2.1
+            let spacing: CGFloat = 0.14
+            let byWidth = container.width * 0.70 / (1 + spacing + duoWidth)      // whole pair fits the width, clear of the Duo status column
             let byHeight = container.height * 0.52 / 2.6     // pair plus wordmark must fit the height
             unit = max(min(byWidth, byHeight, 150), 40)
             phone = CGSize(width: unit, height: unit * 1.94)
-            foldable = CGSize(width: unit * 1.70, height: unit * 1.94)
             // Fit the editor’s modern phone frame inside the icon silhouette.
             // Keep the same border weight on both devices at splash scale.
             let width = unit / (1 + 2 * PhoneGeometry.modernBezelRatio)
             let screen = CGSize(width: width, height: phone.height - (unit - width))
             phoneFrame = PhoneGeometry(screen: screen, cutout: .dynamicIsland, cornerRatio: 0.154)
-            gap = unit * 0.08
+            // The open Duo is landscape. Apply the panel aspect before adding the bezel.
+            let border = 2 * phoneFrame.screenRect.minY
+            let panelWidth = unit * duoWidth - border
+            foldable = CGSize(width: unit * duoWidth,
+                              height: panelWidth * DeviceCatalog.duoInner.screen.aspect + border)
+            gap = unit * spacing
         }
 
         var pairWidth: CGFloat { phone.width + gap + foldable.width }

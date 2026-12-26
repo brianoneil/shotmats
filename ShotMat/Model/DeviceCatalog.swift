@@ -134,13 +134,15 @@ enum DeviceCatalog {
 
     // MARK: Devices
 
+    static let duoInner = DeviceSpec(id: "iphoneduoinner", name: "iPhone Duo – Unfolded", kind: .phone, screen: PixelSize(2007, 2853), cutout: .none, cornerRatio: 165.0 / 2007, year: 2026, crease: true, posture: .flat, finishes: duo)
+
     static let all: [DeviceSpec] = [
         // iPhone Duo (foldable). Sizes and corner radii come from the iPhone Duo simulator
         // device profile (capabilities.plist): cover 1398×2034 @3x, corners 8pt hinge / 59pt outer;
         // inner 2007×2853 @3x (shown landscape 2853×2007 when open), corners 55pt, no visible cutout.
         // Cover camera position measured from a simulator screenshot.
         DeviceSpec(id: "iphoneduocover", name: "iPhone Duo – Cover Display", kind: .phone, screen: PixelSize(1398, 2034), cutout: .holePunch, cornerRatio: 177.0 / 1398, year: 2026, hingeCornerRatio: 24.0 / 1398, camera: CGPoint(x: 0.898, y: 0.1016), cameraDiameter: 0.08, finishes: duo),
-        DeviceSpec(id: "iphoneduoinner", name: "iPhone Duo – Unfolded", kind: .phone, screen: PixelSize(2007, 2853), cutout: .none, cornerRatio: 165.0 / 2007, year: 2026, crease: true, posture: .flat, finishes: duo),
+        duoInner,
         // Half-open postures of the same inner panel (drawn in perspective, split at the fold).
         DeviceSpec(id: "iphoneduobook", name: "iPhone Duo – Book (Half Open)", kind: .phone, screen: PixelSize(2007, 2853), cutout: .none, cornerRatio: 165.0 / 2007, year: 2026, crease: true, posture: .book, finishes: duo),
         DeviceSpec(id: "iphoneduotabletop", name: "iPhone Duo – Tabletop (Half Open)", kind: .phone, screen: PixelSize(2007, 2853), cutout: .none, cornerRatio: 165.0 / 2007, year: 2026, crease: true, posture: .tabletop, finishes: duo),
