@@ -4,6 +4,8 @@ import CoreGraphics
 // Layout uses scale 1 (pixels); views use the same structs at their render scale.
 
 struct PhoneGeometry {
+    static let modernBezelRatio: CGFloat = 0.045
+
     let body: CGRect
     let screenRect: CGRect
     let bodyCorner: CGFloat
@@ -28,7 +30,7 @@ struct PhoneGeometry {
             screenCorner = 0
             rim = w * 0.012
         } else {
-            let b = w * 0.045
+            let b = w * Self.modernBezelRatio
             body = CGRect(x: buttonOut, y: 0, width: w + 2 * b, height: screen.height + 2 * b)
             screenRect = CGRect(x: buttonOut + b, y: b, width: w, height: screen.height)
             screenCorner = w * cornerRatio
