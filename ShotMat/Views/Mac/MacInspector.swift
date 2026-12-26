@@ -43,7 +43,7 @@ struct MacInspectorPanel: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: t.icon)
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(size: 12, weight: Theme.controlIconWeight))
                         if selected {
                             Text(t.rawValue)
                                 .font(.system(size: 11.5, weight: .heavy, design: .rounded))

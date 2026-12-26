@@ -1,11 +1,12 @@
 #if os(iOS)
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
-/// Edge-to-edge presentation of the framed output. Separate-image mode pages through
+/// Expanded editor stage of the framed output. Separate-image mode pages through
 /// each framed screenshot; combined mode shows the single combined image.
-struct FullScreenPreview: View {
+struct ExpandedPreview: View {
     let doc: ShotMatDocument
-    @Environment(\.dismiss) private var dismiss
+    let dismiss: () -> Void
     @State private var page = 0
     @State private var showChrome = true
     @State private var dismissOffset: CGFloat = 0
@@ -22,7 +23,7 @@ struct FullScreenPreview: View {
     var body: some View {
         let pages = pages
         ZStack {
-            Color.black.opacity(1 - min(abs(dismissOffset) / 600, 0.6)).ignoresSafeArea()
+            Theme.stage.opacity(1 - min(abs(dismissOffset) / 600, 0.6)).ignoresSafeArea()
 
             // Custom paging (not TabView): a paged TabView applies its own safe-area handling,
             // which offset the image by the iPhone Duo's side status column.
@@ -51,13 +52,13 @@ struct FullScreenPreview: View {
                         Spacer()
                         Button { dismiss() } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.system(size: 15, weight: Theme.controlIconWeight))
                                 .frame(width: 38, height: 38)
                                 .background(.ultraThinMaterial, in: Circle())
                         }
-                        .accessibilityLabel("Close full screen")
+                        .accessibilityLabel("Collapse preview")
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     Spacer()
@@ -81,8 +82,6 @@ struct FullScreenPreview: View {
                     .transition(.opacity)
             }
         }
-        .statusBarHidden(true)
-        .persistentSystemOverlays(showChrome ? .automatic : .hidden)
         .dropDestination(for: Data.self) { items, _ in
             let images = items.compactMap(UIImage.init(data:))
             guard !images.isEmpty else { return false }
@@ -128,6 +127,145 @@ struct FullScreenPreview: View {
         guard index != page else { return }
         pageEdge = index > page ? .trailing : .leading
         withAnimation(.spring(duration: 0.35)) { page = index }
+    }
+}
+
+/// Track scale and motion together. A pinch's original anchor alone loses translations
+/// when both fingers move in the same direction.
+private struct PreviewMagnification: ViewModifier {
+    @Binding var zoom: ZoomState
+    @Binding var start: ZoomState?
+    let contentSize: CGSize
+    let viewport: CGSize
+    let maxScale: CGFloat
+    let onBegin: () -> Void
+    let onCollapse: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.gesture(PreviewTouches(canPan: zoom.scale > 1.01, change: update, end: finish))
+        } else {
+            content.simultaneousGesture(MagnifyGesture()
+                .onChanged { update($0.startLocation, $0.startLocation, $0.magnification, start == nil) }
+                .onEnded { _ in finish(false) })
+        }
+    }
+
+    private func update(_ anchor: CGPoint, _ current: CGPoint, _ ratio: CGFloat, _ rebase: Bool) {
+        if start == nil { onBegin() }
+        if rebase || start == nil { start = zoom }
+        guard let start else { return }
+        let scale = ZoomState.rubberBand(start.scale * ratio, maxScale: maxScale)
+        var next = start.zoomed(to: scale, about: anchor, in: viewport)
+        next.offset.width += current.x - anchor.x
+        next.offset.height += current.y - anchor.y
+        if ratio == 1 {
+            next.offset = ZoomState.rubberBand(next.offset, limit: next.offsetLimit(content: contentSize, view: viewport))
+        }
+        zoom = next
+    }
+
+    private func finish(_ cancelled: Bool) {
+        start = nil
+        if !cancelled && zoom.scale < ZoomState.rubberBand(0.88, maxScale: maxScale) {
+            onCollapse()
+            return
+        }
+        let settled = zoom.clamped(content: contentSize, view: viewport, maxScale: maxScale)
+        if settled != zoom {
+            withAnimation(.spring(duration: 0.3)) { zoom = settled }
+        }
+    }
+}
+
+@available(iOS 18, *)
+private struct PreviewTouches: UIGestureRecognizerRepresentable {
+    let canPan: Bool
+    let change: (CGPoint, CGPoint, CGFloat, Bool) -> Void
+    let end: (Bool) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> PreviewTouchRecognizer {
+        let recognizer = PreviewTouchRecognizer()
+        recognizer.canPan = canPan
+        return recognizer
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: PreviewTouchRecognizer, context: Context) {
+        recognizer.canPan = canPan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: PreviewTouchRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed, .ended:
+            let anchor = context.converter.convert(globalPoint: recognizer.origin)
+            let current = context.converter.convert(globalPoint: recognizer.center)
+            change(anchor, current, recognizer.ratio, recognizer.rebase)
+            if recognizer.state == .ended { end(false) }
+        case .cancelled: end(true)
+        default: break
+        }
+    }
+}
+
+/// Re-anchor whenever a finger joins or leaves so the remaining finger can continue the pan.
+private final class PreviewTouchRecognizer: UIGestureRecognizer {
+    var canPan = false
+    private var fingers = Set<UITouch>()
+    private(set) var origin = CGPoint.zero
+    private var span: CGFloat = 0
+    private(set) var center = CGPoint.zero
+    private(set) var ratio: CGFloat = 1
+    private(set) var rebase = true
+
+    private func sample() -> (CGPoint, CGFloat) {
+        var iterator = fingers.makeIterator()
+        guard let a = iterator.next()?.location(in: nil) else { return (center, span) }
+        let b = iterator.next()?.location(in: nil) ?? a
+        return (CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), hypot(a.x - b.x, a.y - b.y))
+    }
+
+    private func resetAnchor() {
+        (origin, span) = sample()
+        center = origin
+        ratio = 1
+        rebase = true
+        if state != .possible { state = .changed }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        fingers.formUnion(touches)
+        resetAnchor()
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard fingers.count > 1 || canPan || state != .possible else { return }
+        measure()
+        if state == .possible && fingers.count == 1 && hypot(center.x - origin.x, center.y - origin.y) < 1 { return }
+        state = state == .possible ? .began : .changed
+        rebase = false
+    }
+
+    private func measure() {
+        let (point, distance) = sample()
+        center = point
+        ratio = span > 0 ? distance / span : 1
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        // UIKit can deliver the last few points of a fast pan only on touch-up.
+        measure()
+        fingers.subtract(touches)
+        if fingers.isEmpty { state = state == .possible ? .failed : .ended }
+        else { resetAnchor() }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        state = .cancelled
+    }
+
+    override func reset() {
+        fingers.removeAll()
+        super.reset()
     }
 }
 
@@ -185,32 +323,20 @@ private struct ZoomableComposition: View {
                     pinchStart = nil
                     panStart = nil
                 }
-                .simultaneousGesture(
-                    MagnifyGesture()
-                        .onChanged { value in
-                            let start = pinchStart ?? zoom
-                            if pinchStart == nil { pinchStart = start; onDismissDrag(0) }
-                            // The point under the fingers when the pinch began stays under them.
-                            zoom = start.zoomed(to: ZoomState.rubberBand(start.scale * value.magnification, maxScale: maxScale),
-                                                about: value.startLocation, in: geo.size)
-                        }
-                        .onEnded { _ in
-                            pinchStart = nil
-                            panStart = nil // a finger still down re-bases the pan instead of jumping
-                            withAnimation(.spring(duration: 0.3)) {
-                                zoom = zoom.clamped(content: content, view: geo.size, maxScale: maxScale)
-                            }
-                        }
-                )
+                .modifier(PreviewMagnification(zoom: $zoom, start: $pinchStart,
+                                               contentSize: content, viewport: geo.size,
+                                               maxScale: maxScale, onBegin: { onDismissDrag(0) },
+                                               onCollapse: onDismiss))
                 // Pan while zoomed; otherwise swipe sideways to page or down/up to close.
                 // Reorder owns the finger once a device is lifted, so paging/dismiss stay idle.
-                .gesture(
-                    DragGesture(minimumDistance: 10)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: zoomed ? 1 : 10, coordinateSpace: .global)
                         .onChanged { value in
                             guard dragID == nil, pinchStart == nil else { return }
                             let t = value.translation
                             if zoomed {
-                                let base = panStart ?? CGSize(width: zoom.offset.width - t.width, height: zoom.offset.height - t.height)
+                                if #available(iOS 18, *) { return }
+                                let base = panStart ?? zoom.offset
                                 if panStart == nil { panStart = base }
                                 zoom.offset = ZoomState.rubberBand(CGSize(width: base.width + t.width, height: base.height + t.height),
                                                                    limit: zoom.offsetLimit(content: content, view: geo.size))
@@ -228,6 +354,7 @@ private struct ZoomableComposition: View {
                             panStart = nil
                             guard dragID == nil, pinchStart == nil else { return }
                             if zoomed || wasPanning {
+                                if #available(iOS 18, *) { return }
                                 withAnimation(.spring(duration: 0.3)) {
                                     zoom = zoom.clamped(content: content, view: geo.size, maxScale: maxScale)
                                 }
@@ -243,7 +370,6 @@ private struct ZoomableComposition: View {
                 )
         }
         .coordinateSpace(name: FullScreenReorder.coordinateSpace)
-        .ignoresSafeArea()
         .sensoryFeedback(.impact(weight: .medium), trigger: dragID) { _, new in new != nil }
         .sensoryFeedback(.selection, trigger: doc.screenshots.map(\.id))
         .accessibilityElement(children: doc.screenshots.count > 1 ? .contain : .combine)

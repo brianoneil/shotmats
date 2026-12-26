@@ -8,6 +8,8 @@ import UIKit
 /// Design tokens (see .impeccable.md): one hot accent on warm, tinted neutrals.
 /// Neutrals are never pure black/white; everything adapts to light & dark.
 enum Theme {
+    static let controlIconWeight: Font.Weight = .medium
+
     /// Hot coral, the one loud colour in the chrome.
     static let accent = dynamic(light: 0xF2542D, dark: 0xFF6A45)
     /// Backdrop behind the canvas: a warm "studio" grey, so framed images pop.
@@ -49,25 +51,5 @@ enum Theme {
                            blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
         })
         #endif
-    }
-}
-
-/// Compact circular icon button used on the stage header.
-struct StageIconButton: View {
-    let systemImage: String
-    let label: String
-    var size: CGFloat = 38
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: size < 36 ? 13 : 15, weight: .bold))
-                .foregroundStyle(Theme.ink)
-                .frame(width: size, height: size)
-                .background(Theme.ink.opacity(0.07), in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }

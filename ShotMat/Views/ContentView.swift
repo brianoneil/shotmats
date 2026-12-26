@@ -26,7 +26,8 @@ struct ContentView: View {
     @State private var toast: String?
     @State private var confirmClear = false
     @State private var showOnboarding = false
-    @State private var showFullScreen = false
+    @State private var previewExpanded = false
+    @GestureState private var expansion: CGFloat = 0
     @State private var posture: HingePosture = .unavailable
     @State private var exportStatus: String?
     @State private var renderCache: RenderCache?
@@ -81,8 +82,8 @@ struct ContentView: View {
         .sheet(item: $shareItem) { item in
             ActivityView(items: item.urls, attempt: item.attempt).presentationDetents([.medium, .large])
         }
-        .fullScreenCover(isPresented: $showFullScreen) {
-            FullScreenPreview(doc: doc)
+        .onChange(of: doc.screenshots.isEmpty) { _, empty in
+            if empty { previewExpanded = false }
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView { showOnboarding = false }
@@ -113,6 +114,10 @@ struct ContentView: View {
             Button { startExport(.photos) } label: { Label("Save to Photos", systemImage: "photo.badge.arrow.down") }
             Button { startExport(.copy) } label: { Label("Copy", systemImage: "doc.on.doc") }
             Button { startExport(.files) } label: { Label("Save to Files", systemImage: "folder") }
+            Button("Export Settings…") {
+                previewExpanded = false
+                tab = .export
+            }
             Button("Cancel", role: .cancel) {}
         }
         .overlay(alignment: .top) {
@@ -179,6 +184,8 @@ struct ContentView: View {
                     arrangement(layout, size: geo.size, sideControls: false)
                 }
             }
+            .animation(.smooth(duration: 0.28), value: previewExpanded)
+            .onChange(of: tab) { _, _ in previewExpanded = false }
             .animation(.spring(duration: 0.45, bounce: 0.15), value: layout)
         }
         .background { HingeReader(posture: $posture) }
@@ -190,47 +197,64 @@ struct ContentView: View {
                                        compactInspector: sideControls && layout.compactInspector)
         switch layout {
         case .stacked:
+            let height = stackedStageHeight(in: size)
             VStack(spacing: 0) {
-                preview.frame(height: stackedStageHeight(in: size))
-                inspector.frame(maxHeight: .infinity)
+                preview.frame(height: previewExpanded ? nil : height + expansion * (size.height - height))
+                if !previewExpanded { inspector.frame(maxHeight: .infinity) }
             }
             .background(Theme.stage.ignoresSafeArea())
 
         case let .studio(sidebarWidth):
             HStack(spacing: 0) {
                 stagePage(showsHeader: !sideControls)
-                inspector
-                    .frame(width: sidebarWidth)
-                    .overlay(alignment: .leading) { Rectangle().fill(Theme.hairline).frame(width: 1) }
+                if !previewExpanded {
+                    inspector
+                        .frame(width: sidebarWidth)
+                        .frame(width: sidebarWidth * (1 - expansion), alignment: .leading)
+                        .clipped()
+                        .overlay(alignment: .leading) { Rectangle().fill(Theme.hairline).frame(width: 1) }
+                }
             }
 
         case let .book(hingeX):
             // Two pages meeting at the fold; a clear gutter keeps controls off the crease.
             HStack(spacing: 0) {
                 stagePage(showsHeader: !sideControls)
-                    .padding(.trailing, EditorLayout.hingeGutter)
-                    .frame(width: max(hingeX, 0))
+                    .padding(.trailing, previewExpanded ? 0 : EditorLayout.hingeGutter)
+                    .frame(width: previewExpanded ? nil : max(hingeX + expansion * (size.width - hingeX), 0))
                     .background(Theme.stage.ignoresSafeArea())
-                inspector
-                    .padding(.leading, EditorLayout.hingeGutter)
-                    .frame(maxWidth: .infinity)
-                    .background(Theme.panel.ignoresSafeArea())
+                if !previewExpanded {
+                    inspector
+                        .padding(.leading, EditorLayout.hingeGutter)
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.panel.ignoresSafeArea())
+                }
             }
-            .overlay(alignment: .topLeading) { foldShadow(vertical: true).offset(x: hingeX - 12) }
+            .overlay(alignment: .topLeading) {
+                if !previewExpanded {
+                    foldShadow(vertical: true).offset(x: hingeX - 12).opacity(1 - expansion)
+                }
+            }
 
         case let .flex(hingeY):
             // Fold runs across the screen: stage on the top half, controls on the bottom half.
             VStack(spacing: 0) {
                 stagePage(showsHeader: !sideControls)
-                    .padding(.bottom, EditorLayout.hingeGutter)
-                    .frame(height: max(hingeY, 0))
+                    .padding(.bottom, previewExpanded ? 0 : EditorLayout.hingeGutter)
+                    .frame(height: previewExpanded ? nil : max(hingeY + expansion * (size.height - hingeY), 0))
                     .background(Theme.stage.ignoresSafeArea())
-                inspector
-                    .padding(.top, EditorLayout.hingeGutter)
-                    .frame(maxHeight: .infinity)
-                    .background(Theme.panel.ignoresSafeArea())
+                if !previewExpanded {
+                    inspector
+                        .padding(.top, EditorLayout.hingeGutter)
+                        .frame(maxHeight: .infinity)
+                        .background(Theme.panel.ignoresSafeArea())
+                }
             }
-            .overlay(alignment: .topLeading) { foldShadow(vertical: false).offset(y: hingeY - 12) }
+            .overlay(alignment: .topLeading) {
+                if !previewExpanded {
+                    foldShadow(vertical: false).offset(y: hingeY - 12).opacity(1 - expansion)
+                }
+            }
         }
     }
 
@@ -289,7 +313,7 @@ struct ContentView: View {
             Spacer(minLength: 4)
             addMenu {
                 Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .heavy))
+                    .font(.system(size: 16, weight: Theme.controlIconWeight))
                     .foregroundStyle(Theme.accent)
                     .frame(width: side, height: side)
                     .background(Theme.accent.opacity(0.14), in: Circle())
@@ -298,15 +322,12 @@ struct ContentView: View {
                 Button(role: .destructive) { confirmClear = true } label: { Label("Remove All Screenshots", systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 15, weight: Theme.controlIconWeight))
                     .foregroundStyle(Theme.ink)
                     .frame(width: side, height: side)
                     .background(Theme.ink.opacity(0.07), in: Circle())
             }
             .accessibilityLabel("More")
-            StageIconButton(systemImage: "arrow.up.left.and.arrow.down.right", label: "View full screen", size: side) {
-                showFullScreen = true
-            }
             exportButton {
                 // The worded pill needs room; a narrow page (a Duo book page, Display Zoom, larger
                 // text) gets the icon-only pill instead of a wrapped label.
@@ -337,11 +358,13 @@ struct ContentView: View {
     private func exportPill(worded: Bool, side: CGFloat) -> some View {
         HStack(spacing: 6) {
             if worded {
-                Label("Export", systemImage: "square.and.arrow.up")
+                Label { Text("Export") } icon: {
+                    Image(systemName: "square.and.arrow.up").fontWeight(Theme.controlIconWeight)
+                }
             } else {
-                Image(systemName: "square.and.arrow.up")
+                Image(systemName: "square.and.arrow.up").fontWeight(Theme.controlIconWeight)
             }
-            Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy))
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: Theme.controlIconWeight))
         }
         .font(.system(size: 15, weight: .heavy, design: .rounded))
         .lineLimit(1)
@@ -364,30 +387,43 @@ struct ContentView: View {
         .accessibilityLabel("Export options")
     }
 
+    @ViewBuilder
     private var preview: some View {
-        CanvasPreview()
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.top, Theme.Space.md)
-            // Extra room below lifts the canvas to the optical centre rather than the geometric one.
-            .padding(.bottom, Theme.Space.xxl)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if previewExpanded {
+            ExpandedPreview(doc: doc) { previewExpanded = false }
+                .clipped()
+        } else {
+            CanvasPreview()
+                .padding(.horizontal, Theme.Space.lg * (1 - expansion))
+                .padding(.top, Theme.Space.md * (1 - expansion))
+                .padding(.bottom, Theme.Space.xxl * (1 - expansion))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .updating($expansion) { value, progress, _ in
+                            progress = min(1, max(0, (value.magnification - 1) / 0.5))
+                        }
+                        .onEnded { value in
+                            if value.magnification > 1.12 { previewExpanded = true }
+                        }
+                )
+                .onTapGesture(count: 2) { previewExpanded = true }
+                .accessibilityAction(named: "Expand preview") { previewExpanded = true }
+        }
     }
 
     @ToolbarContentBuilder
     private func toolbar(sideControls: Bool, compactInspector: Bool = false) -> some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button { confirmClear = true } label: { Image(systemName: "trash") }
+            Button { confirmClear = true } label: { Image(systemName: "trash").fontWeight(.regular) }
                 .accessibilityLabel("Remove all screenshots")
         }
         ToolbarItem(placement: .topBarTrailing) {
-            addMenu { Image(systemName: "plus") }
+            addMenu { Image(systemName: "plus").fontWeight(.regular) }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Button { showFullScreen = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
-                .accessibilityLabel("View full screen")
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button { showExportOptions = true } label: { Image(systemName: "square.and.arrow.up") }
+            Button { showExportOptions = true } label: { Image(systemName: "square.and.arrow.up").fontWeight(.regular) }
                 .accessibilityLabel("Export options")
         }
         if compactInspector {
@@ -399,17 +435,19 @@ struct ContentView: View {
                         }
                     }
                 } label: {
-                    Label(tab.rawValue, systemImage: tab.icon)
+                    Label(tab.rawValue, systemImage: tab.icon).fontWeight(.regular)
                 }
                 .accessibilityLabel("Inspector, \(tab.rawValue)")
             }
         } else if sideControls {
             ToolbarItemGroup(placement: .bottomBar) {
-                ForEach(InspectorTab.allCases) { item in
+                ForEach(InspectorTab.allCases.filter { $0 != .export }) { item in
                     Button {
+                        previewExpanded = false
                         tab = item
                     } label: {
                         Label(item.rawValue, systemImage: item.icon)
+                            .fontWeight(.regular)
                     }
                     .tint(tab == item ? Theme.accent : Theme.ink)
                     .accessibilityAddTraits(tab == item ? .isSelected : [])

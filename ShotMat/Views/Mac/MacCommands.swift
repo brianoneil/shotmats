@@ -126,13 +126,13 @@ struct ShotMatCommands: Commands {    @ObservedObject private var center = MacCo
             Button("Frame Inspector") { actions?.selectTab(.frame) }
                 .keyboardShortcut("1", modifiers: .command)
                 .disabled(!hasScreenshots)
-            Button("Background Inspector") { actions?.selectTab(.background) }
+            Button("Layout Inspector") { actions?.selectTab(.layout) }
                 .keyboardShortcut("2", modifiers: .command)
                 .disabled(!hasScreenshots)
-            Button("Shadow Inspector") { actions?.selectTab(.shadow) }
+            Button("Background Inspector") { actions?.selectTab(.background) }
                 .keyboardShortcut("3", modifiers: .command)
                 .disabled(!hasScreenshots)
-            Button("Layout Inspector") { actions?.selectTab(.layout) }
+            Button("Shadow Inspector") { actions?.selectTab(.shadow) }
                 .keyboardShortcut("4", modifiers: .command)
                 .disabled(!hasScreenshots)
             Button("Export Inspector") { actions?.selectTab(.export) }

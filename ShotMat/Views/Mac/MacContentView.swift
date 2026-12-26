@@ -304,9 +304,9 @@ struct MacContentView: View {
             Button { startExport(.photos) } label: { Label("Save to Photos", systemImage: "photo.badge.arrow.down") }
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: "square.and.arrow.up")
+                Image(systemName: "square.and.arrow.up").fontWeight(Theme.controlIconWeight)
                 Text("Export")
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: Theme.controlIconWeight))
             }
             .font(.system(size: 12, weight: .bold, design: .rounded))
             .foregroundStyle(.white)

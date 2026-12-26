@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 
 enum InspectorTab: String, CaseIterable, Identifiable {
-    case frame = "Frame", background = "Background", shadow = "Shadow", layout = "Layout", export = "Export"
+    case frame = "Frame", layout = "Layout", background = "Background", shadow = "Shadow", export = "Export"
     var id: String { rawValue }
     var icon: String {
         switch self {
@@ -54,7 +54,7 @@ struct InspectorPanel: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: t.icon)
-                            .font(.system(size: tabIconSize, weight: .bold))
+                            .font(.system(size: tabIconSize, weight: Theme.controlIconWeight))
                         if selected {
                             Text(t.rawValue)
                                 .font(.system(size: tabLabelSize, weight: .heavy, design: .rounded))
@@ -341,7 +341,7 @@ struct ScreenshotActions: View {
                 withAnimation(.spring(duration: 0.3)) { doc.remove(shot.id) }
             } label: {
                 Image(systemName: "trash")
-                    .font(.system(size: 13, weight: .heavy))
+                    .font(.system(size: 13, weight: Theme.controlIconWeight))
                     .frame(width: 34, height: 30)
                     .background(Color.red.opacity(0.12), in: Capsule())
             }
@@ -356,7 +356,7 @@ struct ScreenshotActions: View {
             withAnimation(.spring(duration: 0.3, bounce: 0.2)) { action() }
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .heavy))
+                .font(.system(size: 13, weight: Theme.controlIconWeight))
                 .frame(width: 34, height: 30)
                 .background(Theme.ink.opacity(0.07), in: Capsule())
         }

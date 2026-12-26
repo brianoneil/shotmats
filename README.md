@@ -62,7 +62,7 @@ The Mac editor is a native single-window utility, not an iPad layout in a window
 | Remove All Screenshots… | ⇧⌘⌫ |
 | Show Preview | ⇧⌘P |
 | Show/Hide Inspector | ⌥⌘I |
-| Frame / Background / Shadow / Layout / Export Inspector | ⌘1–⌘5 |
+| Frame / Layout / Background / Shadow / Export Inspector | ⌘1–⌘5 |
 | Zoom In / Out / Fit / Actual Size | ⌘+ / ⌘− / ⌘0 / ⌥⌘0 |
 | Settings, Full Screen, Close | ⌘, / ⌃⌘F / ⌘W |
 
@@ -97,9 +97,10 @@ Half-open frames split the flat device at the fold and project each half with an
 - One combined canvas shows every screenshot together on the background. Tap a device to select it;
   long-press and drag it onto another to reorder (Move Left/Right/Remove are also in its context menu
   and VoiceOver actions).
-- Full screen view (expand button or toolbar): edge to edge on both Duo displays, pinch or
-  double-tap to zoom, swipe sideways to page in separate-image mode, tap to hide controls, swipe
-  down or ✕ to close.
+- Pinch outward or double-tap the preview to expand it in place. Pinch again to zoom,
+  swipe sideways to page through separate images, or pinch inward at fit size to collapse.
+  On Duo, the side toolbar groups Frame, Layout, Background and Shadow. Open Export Settings
+  from the Export menu to adjust resolution.
 - Input: Photos, "Frame Latest Screenshot", Files, paste, drag and drop — from the empty state or the
   editor's **+** menu.
 - Output: the Export button opens Share, Save to Photos, Copy and Save to Files in one tap; you can

@@ -183,7 +183,7 @@ struct MacPreviewWindow: View {
     private func pageButton(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: 14, weight: Theme.controlIconWeight))
                 .foregroundStyle(.white.opacity(enabled ? 0.9 : 0.25))
                 .frame(width: 34, height: 34)
                 .background(.ultraThinMaterial, in: Circle())
