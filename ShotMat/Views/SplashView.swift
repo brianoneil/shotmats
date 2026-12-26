@@ -230,7 +230,7 @@ struct SplashView: View {
                 withAnimation(.easeInOut(duration: 0.30)) { frameProgress = 1 }
                 await pause(0.25)
                 withAnimation(.easeOut(duration: 0.30)) { titleProgress = 1 }
-                await pause(1.05)
+                await pause(1.55) // 0.30s title reveal, then 1.25s on the finished artwork.
             }
             if Self.loops { await pause(0.8) }
         } while Self.loops && !Task.isCancelled
