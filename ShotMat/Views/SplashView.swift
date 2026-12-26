@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// Launch animation in the style of the app icon: a blocky "screenshot" (icon C's yellow chart screen) drops onto the default
-/// violet-to-pink canvas, a chunky bezel snaps around it, and the unfolded Duo slides in beside
+/// violet-to-pink canvas, a slim bezel snaps around it, and the unfolded Duo slides in beside
 /// it to complete the icon. Tap to skip. With Reduce Motion it shows the finished picture and fades.
 struct SplashView: View {
     /// Called once, when the splash should be removed.
@@ -80,9 +80,9 @@ struct SplashView: View {
 
     /// The phone: bezel grows out from behind the screenshot card once it has landed.
     private func phone(_ m: Metrics) -> some View {
-        let screen = CGSize(width: m.phone.width - 2 * m.bezel, height: m.phone.height - 2 * m.bezel)
+        let screen = m.phoneFrame.screenRect.size
         return ZStack {
-            RoundedRectangle(cornerRadius: m.phone.width * 0.27, style: .continuous)
+            RoundedRectangle(cornerRadius: m.phoneFrame.bodyCorner, style: .continuous)
                 .fill(Palette.bezel)
                 .frame(width: m.phone.width, height: m.phone.height)
                 .scaleEffect(framed ? 1 : 0.86)
@@ -90,7 +90,7 @@ struct SplashView: View {
 
             // The dropped screenshot.
             ZStack {
-                RoundedRectangle(cornerRadius: screen.width * 0.22, style: .continuous)
+                RoundedRectangle(cornerRadius: m.phoneFrame.screenCorner, style: .continuous)
                     .fill(Palette.yellow)
                 // The icon's little chart: three coral bars between two green ones.
                 HStack(alignment: .bottom, spacing: screen.width * 0.045) {
@@ -103,8 +103,8 @@ struct SplashView: View {
                 .offset(y: screen.height * 0.04)
                 Capsule()
                     .fill(Palette.bezel)
-                    .frame(width: screen.width * 0.36, height: screen.width * 0.105)
-                    .offset(y: -screen.height / 2 + screen.width * 0.16)
+                    .frame(width: screen.width * 0.31, height: screen.width * 0.092)
+                    .offset(y: -screen.height / 2 + screen.width * 0.076)
                     .scaleEffect(framed ? 1 : 0.2)
                     .opacity(framed ? 1 : 0)
             }
@@ -121,7 +121,7 @@ struct SplashView: View {
     /// The unfolded Duo, bent slightly at its hinge like the icon.
     private func foldable(_ m: Metrics) -> some View {
         let half = CGSize(width: m.foldable.width / 2, height: m.foldable.height)
-        let outer = m.foldable.width * 0.13
+        let outer = (half.height - 2 * m.bezel) * (165.0 / 2007) + m.bezel
         let inner = half.width - m.bezel
         return HStack(spacing: 0) {
             // Left page: dark green with three bars.
@@ -251,7 +251,8 @@ struct SplashView: View {
         let unit: CGFloat
         let phone: CGSize
         let foldable: CGSize
-        let bezel: CGFloat
+        let phoneFrame: PhoneGeometry
+        var bezel: CGFloat { phoneFrame.screenRect.minY }
         let gap: CGFloat
 
         init(container: CGSize) {
@@ -261,7 +262,11 @@ struct SplashView: View {
             unit = max(min(byWidth, byHeight, 150), 40)
             phone = CGSize(width: unit, height: unit * 1.94)
             foldable = CGSize(width: unit * 1.70, height: unit * 1.94)
-            bezel = unit * 0.085
+            // Fit the editor’s modern phone frame inside the icon silhouette.
+            // Keep the same border weight on both devices at splash scale.
+            let width = unit / (1 + 2 * PhoneGeometry.modernBezelRatio)
+            let screen = CGSize(width: width, height: phone.height - (unit - width))
+            phoneFrame = PhoneGeometry(screen: screen, cutout: .dynamicIsland, cornerRatio: 0.154)
             gap = unit * 0.08
         }
 
